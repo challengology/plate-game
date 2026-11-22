@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Собери тарелку</title>
+<meta name="description" content="Игра от Челленджологии: собери свой обычный завтрак, обед и ужин и узнай, насколько сбалансировано твоё питание за день.">
+<!-- Превью ссылки в Телеграме, ВКонтакте и мессенджерах -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Челленджология">
+<meta property="og:url" content="https://challengology.github.io/plate-game/">
+<meta property="og:title" content="Собери тарелку: насколько сбалансировано твоё питание?">
+<meta property="og:description" content="Собери свой завтрак, обед и ужин и сравни день с идеальной тарелкой. Займёт около 3 минут.">
+<meta property="og:image" content="https://challengology.github.io/plate-game/og-plate.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://challengology.github.io/plate-game/og-plate.png">
+<meta name="theme-color" content="#03080C">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap">
+<style>
+/* Layout: одна колонка до 640px, один экран = один шаг (старт → вопрос → результат), как в «Колесе привычек» */
+:root{
+  --bg:#03080C; --panel:#0A1C27; --panel2:#0B202D; --line:#1B3C4D;
+  --fg:#F2F7FA; --muted:#9DB3C1; --teal:#27E0C6; --cyan:#1EC8E8; --navy:#0B2539;
+  --warm:#F6C35B;
+  --f-body:'Manrope',Arial,sans-serif; --f-emoji:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body),var(--f-emoji);
+  background-image:
+    radial-gradient(at 0% 0%, rgba(0,99,120,.53) 0, transparent 30%),
+    radial-gradient(at 100% 90%, rgba(0,185,176,.45) 0, transparent 30%),
+    radial-gradient(at 7% 100%, rgba(6,49,103,.53) 0, transparent 26%);
+  background-attachment:fixed;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  -webkit-font-smoothing:antialiased;
+}
+.e{font-family:var(--f-emoji);font-weight:400;font-style:normal}
+.wrap{max-width:640px;margin:0 auto;padding-block:28px 48px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+
+/* brand */
+.brand{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.logo{width:96px;height:96px}
+.brand b{font-size:21px;font-weight:800;margin-top:6px}
+.brand span{font-size:13px;color:var(--muted)}
+.mini{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.mini .t{font-size:13px;color:var(--muted)} .mini .t b{color:var(--teal);font-weight:800;letter-spacing:.04em}
+.mini svg{width:44px;height:44px;flex:0 0 auto}
+
+.eyebrow{font-size:14px;font-weight:800;letter-spacing:.12em;text-align:center;margin-top:30px}
+.title{font-size:clamp(34px,8vw,48px);line-height:1.04;font-weight:800;text-align:center;margin:10px 0 0;text-wrap:balance;
+  background:linear-gradient(90deg,var(--cyan),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:clamp(16px,3.6vw,19px);line-height:1.5;color:#C3D2DC;text-align:center;margin:16px auto 0;max-width:34em;text-wrap:balance}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:26px}
+.stat{background:rgba(10,28,39,.7);border:1px solid var(--line);border-radius:18px;padding:14px 6px;text-align:center}
+.stat b{display:block;font-size:26px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:#C3D2DC}
+
+.box{background:rgba(10,28,39,.72);border:1px solid var(--line);border-radius:22px;padding:20px;margin-top:16px}
+.box h3{margin:0 0 14px;font-size:14px;font-weight:800;letter-spacing:.06em}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type{display:flex;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:12px}
+.type .ic{font-size:26px;line-height:1}
+img.lk{height:1.15em;width:auto;vertical-align:-0.22em;display:inline-block}
+.type b{display:block;font-size:15px}
+.type span{font-size:12.5px;color:var(--muted)}
+
+.cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:20px;border:0;border-radius:18px;
+  background:linear-gradient(90deg,var(--cyan),var(--teal));color:var(--navy);font-weight:800;font-size:18px;letter-spacing:.12em;padding:19px 16px;text-decoration:none;transition:transform .15s, filter .15s}
+.cta:hover{filter:brightness(1.08)} .cta:active{transform:scale(.99)}
+.note{font-size:13px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.5}
+.src{font-size:12px;color:#6F8796;text-align:center;margin-top:18px;line-height:1.5}
+
+/* question */
+.qhead{border-bottom:1px solid var(--line);padding-bottom:18px;margin:0 calc(-1 * max(16px, env(safe-area-inset-left,0px)))}
+.qhead > div{padding-inline:max(16px, env(safe-area-inset-left,0px))}
+.qhead h1{font-size:clamp(26px,6vw,34px);font-weight:800;margin:0}
+.qhead p{margin:8px 0 0;color:#C3D2DC;font-size:15px;line-height:1.5}
+.card{background:rgba(5,14,20,.55);border:1px solid #102C3A;border-radius:24px;padding:22px 20px;margin-top:22px}
+.prog-row{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#0E2533;border-radius:99px;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--teal));border-radius:99px;transition:width .3s}
+.q{font-size:clamp(19px,4.6vw,23px);line-height:1.3;font-weight:800;margin:22px 0 18px;text-wrap:balance}
+.q .e{margin-right:6px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:15px 18px;font-size:16px;line-height:1.35;font-weight:600;transition:border-color .15s, background .15s}
+.opt:hover{border-color:#2A6A78}
+.opt.sel{border-color:var(--teal);background:#0D2E35}
+.nav{display:flex;justify-content:space-between;margin-top:18px}
+.back{background:none;border:0;color:var(--muted);font-size:15px;font-weight:700;padding:8px 0}
+.back[disabled]{visibility:hidden}
+
+/* result */
+.res-type{font-size:72px;line-height:1;text-align:center;margin-top:24px}
+.score{display:flex;justify-content:center;align-items:baseline;gap:6px;margin-top:14px;font-variant-numeric:tabular-nums}
+.score b{font-size:44px;font-weight:800;color:var(--teal)} .score span{color:var(--muted);font-weight:700}
+.scale{margin-top:22px}
+.scale .track{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,#3B4FB8,#2A7FD0,#27C6B9,#9ED46A,#F6C35B)}
+.scale .pin{position:absolute;top:50%;width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid var(--navy);box-shadow:0 0 0 3px var(--teal);transform:translate(-50%,-50%)}
+.scale .lbls{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:10px;font-weight:600}
+.legend{display:grid;gap:6px;margin-top:16px}
+.legend div{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;font-size:14px;color:var(--muted);border:1px solid transparent;font-variant-numeric:tabular-nums}
+.legend div .e{font-size:18px}
+.legend div b{font-weight:700;color:var(--muted)}
+.legend div.me{background:#0D2E35;border-color:var(--teal);color:var(--fg)}
+.legend div.me b{color:var(--teal)}
+.legend div.me::after{content:"← ты здесь";grid-column:2/-1;font-size:12px;font-weight:800;color:var(--teal);margin-top:-2px}
+.for{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.for li{display:flex;gap:10px;font-size:15px;line-height:1.45;color:#E4EEF3}
+.for li .e{flex:0 0 22px;font-size:18px;line-height:1.25}
+/* карусель */
+.car{position:relative;margin-top:4px}
+.car-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:4px 0 8px}
+.car-track::-webkit-scrollbar{display:none}
+.car-slide{flex:0 0 82%;max-width:360px;scroll-snap-align:start;padding:0;border:0;background:none;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:zoom-in}
+.car-slide img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#0B202D}
+.car-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(3,8,12,.75);color:var(--fg);font-size:26px;line-height:1;display:none}
+.car-nav.prev{left:-8px}.car-nav.next{right:-8px}
+@media (hover:hover) and (pointer:fine){.car-nav{display:block}}
+.car-dots{display:flex;justify-content:center;gap:7px;margin-top:6px}
+.car-dots i{width:8px;height:8px;border-radius:99px;background:#24485A;cursor:pointer;transition:width .2s,background .2s}
+.car-dots i.on{width:22px;background:var(--teal)}
+.car-hint{text-align:center;font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.lightbox{position:fixed;inset:0;z-index:60;background:rgba(1,5,8,.94);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(56px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.lightbox[hidden]{display:none}
+.lightbox img{max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:rgba(10,28,39,.85);color:var(--fg);font-size:28px;line-height:1}
+.lb-nav.prev{left:max(10px,env(safe-area-inset-left,0px))}.lb-nav.next{right:max(10px,env(safe-area-inset-right,0px))}
+.lb-bar{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;gap:22px;font-size:14px;font-weight:700;color:var(--muted)}
+.path{list-style:none;padding:0;margin:0;display:grid;gap:0;position:relative}
+.path li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45;color:#E4EEF3;padding:9px 0;border-bottom:1px dashed rgba(39,224,198,.18)}
+.path li:last-child{border-bottom:0}
+.path li .e{flex:0 0 24px;font-size:19px;line-height:1.2}
+.arrow{text-align:center;font-size:24px;margin:12px 0 6px}
+.promise{background:rgba(39,224,198,.1);border:1px solid rgba(39,224,198,.35);border-radius:16px;padding:14px 16px;font-size:16.5px;line-height:1.45;font-weight:800;text-align:center;text-wrap:balance}
+.promise span{color:var(--teal)}
+.list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.list li{display:flex;gap:12px;font-size:15px;line-height:1.5}
+.list li .e{font-size:19px;line-height:1.3;flex:0 0 22px}
+.club{border-color:rgba(39,224,198,.35);background:linear-gradient(160deg,rgba(13,46,53,.85),rgba(10,28,39,.85))}
+.club h3{font-size:20px;letter-spacing:0;line-height:1.25}
+.club p{font-size:15px;line-height:1.6;color:#D5E2EA;margin:0}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.feat div{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.35;display:flex;gap:8px;align-items:flex-start}
+.feat .wide{grid-column:1/-1}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:14px;padding:13px;font-weight:700;font-size:14.5px;color:var(--fg)}
+.ghost:hover{border-color:#2A6A78}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(1,6,10,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.modal[hidden]{display:none}
+.sheet{position:relative;width:100%;max-width:460px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px 20px 20px}
+.sheet h3{margin:0;font-size:20px;font-weight:800;padding-right:36px}
+.sheet p{margin:6px 0 16px;color:var(--muted);font-size:14px;line-height:1.45}
+.sheet .x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:15px}
+.sh-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sh{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:14px;padding:13px 6px;border-radius:12px;color:#fff}
+.sh.tg{background:#229ED9}.sh.wa{background:#25A35A}.sh.vk{background:#0077FF}
+.sh:hover{filter:brightness(1.1)}
+.sheet label{display:block;margin:18px 0 8px;font-size:13px;font-weight:700;color:var(--muted)}
+.sheet textarea{width:100%;resize:none;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;font:500 14px/1.5 var(--f-body),var(--f-emoji)}
+@media (max-width:380px){.sh-row{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--teal);color:var(--navy);font-weight:800;padding:12px 18px;border-radius:12px;font-size:14px}
+
+@media (max-width:460px){
+  .types,.feat{grid-template-columns:1fr}
+  .stat b{font-size:22px}
+}
+/* ===== АНИМАЦИИ ===== */
+/* 1. Логотип рисуется сам */
+.logo-anim path{stroke-dasharray:84;stroke-dashoffset:84;animation:draw .9s .35s cubic-bezier(.6,0,.3,1) forwards}
+.logo-anim circle{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:pop .5s 1.15s cubic-bezier(.3,1.7,.5,1) forwards}
+.logo-anim rect{transform-box:fill-box;transform-origin:center;animation:logoIn .6s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes logoIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* 3. Живой фон «день — ночь» */
+#sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#sky .glow{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55}
+#sky .g1{width:60vmax;height:60vmax;left:-20vmax;top:-25vmax;background:radial-gradient(circle,rgba(0,120,150,.7),transparent 65%);animation:drift1 22s ease-in-out infinite alternate}
+#sky .g2{width:55vmax;height:55vmax;right:-20vmax;bottom:-25vmax;background:radial-gradient(circle,rgba(0,190,170,.55),transparent 65%);animation:drift2 26s ease-in-out infinite alternate}
+#sky .g3{width:40vmax;height:40vmax;left:-10vmax;bottom:-20vmax;background:radial-gradient(circle,rgba(20,60,140,.6),transparent 65%);animation:drift1 30s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(8vmax,6vmax) scale(1.1)}}
+@keyframes drift2{to{transform:translate(-7vmax,-5vmax) scale(1.08)}}
+#sky .stars{position:absolute;inset:0;transition:opacity 1.2s}
+body:not(.home) #sky .stars{opacity:.25}
+#sky .star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.15;animation:twinkle var(--d,4s) ease-in-out var(--dl,0s) infinite}
+#sky .star.b{width:3px;height:3px;box-shadow:0 0 6px rgba(160,255,240,.8)}
+@keyframes twinkle{0%,100%{opacity:.12}50%{opacity:var(--o,.8)}}
+
+/* 4. Переходы между вопросами и луна на прогрессе */
+.card.enter{animation:slideIn .35s cubic-bezier(.2,.8,.2,1) both}
+.card.enter.from-left{animation-name:slideInL}
+.card.leave{animation:slideOut .26s ease-in both}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes slideInL{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+@keyframes slideOut{to{opacity:0;transform:translateX(-40px)}}
+.bar{position:relative;overflow:visible;margin-top:18px}
+.bar i{transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.bar-ic{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:22px;line-height:1;transition:left .45s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 8px rgba(39,224,198,.5))}
+.opt{transition:border-color .15s,background .15s,transform .12s}
+.opt:active{transform:scale(.98)}
+
+/* 1. Раскрытие результата */
+.res-type.pop{animation:resPop .7s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes resPop{0%{transform:scale(0) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+.scale .pin{transition:left 1.4s cubic-bezier(.25,.9,.25,1)}
+.legend div.me.reveal{animation:meGlow 1s ease both}
+@keyframes meGlow{0%{box-shadow:0 0 0 0 rgba(39,224,198,.6)}60%{box-shadow:0 0 0 10px rgba(39,224,198,0)}100%{box-shadow:none}}
+
+/* 5. Блик на кнопке */
+.cta{position:relative;overflow:hidden}
+.cta.shine::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:shine 4.5s ease-in-out 1.5s infinite}
+@keyframes shine{0%{left:-60%}22%{left:130%}100%{left:130%}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .logo-anim path{stroke-dashoffset:0}.logo-anim circle{transform:none}
+}
+
+/* ===== ИГРА «Собери тарелку» ===== */
+.game-top{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:14px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.xp{position:relative;display:flex;align-items:center;gap:6px;background:rgba(39,224,198,.12);border:1px solid rgba(39,224,198,.4);color:var(--teal);font-weight:800;border-radius:99px;padding:6px 12px}
+.xp .plus{position:absolute;right:6px;top:-6px;font-size:13px;color:var(--teal);font-weight:800;animation:xpUp .9s ease-out forwards;pointer-events:none}
+@keyframes xpUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+.task{font-size:clamp(18px,4.6vw,21px);font-weight:800;line-height:1.3;margin:14px 0 0;text-wrap:balance}
+.task-sub{font-size:13.5px;color:var(--muted);margin-top:6px;line-height:1.45}
+.plate-wrap{position:relative;display:flex;justify-content:center;margin-top:16px}
+.plate{position:relative;width:min(240px,60vw);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#F4F7F8 0 56%,#E2E9EC 57% 62%,#F4F7F8 63% 100%);
+  box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 -6px 14px rgba(0,0,0,.12),0 0 0 6px rgba(255,255,255,.06);transition:box-shadow .2s,transform .2s}
+.plate.hover{box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 0 6px var(--teal);transform:scale(1.02)}
+.plate .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:22%;color:#7C8E98;font-size:14px;font-weight:700;line-height:1.4}
+.pi{position:absolute;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-family:var(--f-emoji);font-size:clamp(30px,9vw,40px);line-height:1;border:0;background:none;padding:0;cursor:pointer;animation:drop .35s cubic-bezier(.3,1.6,.5,1) both;filter:drop-shadow(0 3px 3px rgba(0,0,0,.18))}
+@keyframes drop{from{transform:translate(-50%,-90%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.fill{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:13px;color:var(--muted);font-weight:700}
+.fill .ft{flex:1;height:8px;border-radius:99px;background:#0E2533;overflow:hidden}
+.fill .ft i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--teal));border-radius:99px;transition:width .3s}
+.tray-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:16px;padding-bottom:2px}
+.tray-tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:99px;padding:8px 13px;font-size:13.5px;font-weight:700}
+.tab.on{background:rgba(39,224,198,.14);border-color:var(--teal);color:var(--fg)}
+.tray{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.food{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 2px 7px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);font-size:11px;font-weight:700;color:#D5E2EA;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .12s,border-color .15s}
+.food:active{transform:scale(.95)}
+.food:hover{border-color:#2A6A78}
+.food .e{font-size:28px;line-height:1}
+.ghostfood{position:fixed;z-index:70;pointer-events:none;font-family:var(--f-emoji);font-size:46px;line-height:1;transform:translate(-50%,-60%) scale(1.15);filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+.plate-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}
+.cta[disabled]{opacity:.45;filter:grayscale(.4);cursor:not-allowed}
+.ghint{text-align:center;font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45}
+/* результат */
+.score-ring{position:relative;width:150px;height:150px;margin:18px auto 0}
+.score-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.score-ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.score-ring .num b{font-size:44px;font-weight:800;color:var(--teal);line-height:1;font-variant-numeric:tabular-nums}
+.score-ring .num span{font-size:13px;color:var(--muted);font-weight:700;margin-top:4px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmp{text-align:center}
+.cmp svg{width:100%;max-width:150px;aspect-ratio:1}
+.cmp h4{margin:8px 0 0;font-size:14px;font-weight:800}
+.leg{display:grid;gap:8px;margin-top:16px}
+.leg div{display:grid;grid-template-columns:14px 1fr auto auto;gap:10px;align-items:center;font-size:14px}
+.leg i{width:14px;height:14px;border-radius:4px}
+.leg b{font-variant-numeric:tabular-nums}
+.leg .t{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
+.mini-plate{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:10px;font-family:var(--f-emoji);font-size:22px}
+.one{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,rgba(246,195,91,.16),rgba(10,28,39,.6));border:1px solid rgba(246,195,91,.5);border-radius:18px;padding:16px;margin-top:16px}
+.one .e{font-size:28px;line-height:1}
+.one b{display:block;font-size:15px;color:#FFE2A3;margin-bottom:4px}
+.one p{margin:0;font-size:14.5px;line-height:1.5;color:#E4EEF3}
+.xpwin{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 0;width:fit-content;padding:8px 16px;border-radius:99px;background:rgba(39,224,198,.12);border:1px solid rgba(39,224,198,.4);color:var(--teal);font-weight:800;font-size:15px}
+.mind{font-size:12.5px;color:var(--muted);line-height:1.5;margin:12px 0 0}
+@media (max-width:340px){.tray{grid-template-columns:repeat(3,1fr)}}
+/* уровни: завтрак, обед, ужин */
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.levels div{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center}
+.levels .e{font-size:30px;line-height:1}
+.levels b{font-size:15px}
+.levels small{font-size:12px;color:var(--muted)}
+.lvl-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+.lvl-bar div{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
+.lvl-bar div.now{border-color:var(--teal);color:var(--fg);background:rgba(39,224,198,.12)}
+.lvl-bar div.ok{color:#9FD9C9}
+.lvl-bar .e{font-size:16px}
+.skip{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px}
+.lvl-done{text-align:center;padding-top:16px}
+.lvl-done .cta{margin-top:26px}
+.meals{display:grid;gap:14px}
+.mrow .mh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.mrow .mh b{color:var(--teal);font-size:18px;font-variant-numeric:tabular-nums}
+.mrow .mh em{font-style:normal;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:99px;margin-left:4px;white-space:nowrap}
+.mrow .mh em.good{background:rgba(246,195,91,.18);color:#FFE2A3}
+.mrow .mh em.bad{background:rgba(228,87,110,.18);color:#FFB3BF}
+.mrow .mp{font-family:var(--f-emoji);font-size:22px;margin:6px 0 8px;letter-spacing:2px}
+.mrow .bt{height:10px;border-radius:99px;background:#0E2533;overflow:hidden}
+.mrow .bt i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--teal));transition:width 1.2s cubic-bezier(.25,.9,.25,1)}
+.mrow.skipped .mh{color:var(--muted)}
+.mrow.skipped .mh span:last-child{font-size:13px}
+/* анимации игры: переход между тарелками и раскрытие итога */
+.stage.enter{animation:slideIn .4s cubic-bezier(.2,.8,.2,1) both}
+.stage.leave{animation:slideOut .28s ease-in both}
+.lvl-bar div.now{animation:nowPulse 2.4s ease-in-out infinite}
+@keyframes nowPulse{0%,100%{box-shadow:0 0 0 0 rgba(39,224,198,0)}50%{box-shadow:0 0 0 4px rgba(39,224,198,.18)}}
+.lvl-bar div.now .e{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.plate{animation:plateIn .55s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes plateIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.mrow .mh em{display:inline-block;animation:resPop .5s cubic-bezier(.3,1.6,.5,1) both;animation-delay:inherit}
+.mrow.warn{border-radius:14px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both,meGlow 1.2s ease 2.4s both}
+.one{animation:rise .7s cubic-bezier(.2,.8,.2,1) 1.6s both}
+@media (prefers-reduced-motion:reduce){.stage,.plate,.mrow,.one,.lvl-bar div.now,.lvl-bar div.now .e{animation:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F3C74"/><stop offset="1" stop-color="#168E8A"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 100 100">
+      <rect x="2" y="2" width="96" height="96" rx="24" fill="url(#lg)" stroke="#13204A" stroke-width="1.2"/>
+      <path d="M21 50 L43 72 L74 34" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="74" cy="34" r="7.5" fill="#5BFFE0" stroke="#13204A" stroke-width="1.6"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="sky" aria-hidden="true"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="stars" id="stars"></div></div>
+<main class="wrap" id="app"></main>
+<div class="toast" id="toast" hidden></div>
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lb-img" alt="">
+  <button class="lb-nav prev" id="lb-prev" aria-label="Предыдущий слайд">‹</button>
+  <button class="lb-nav next" id="lb-next" aria-label="Следующий слайд">›</button>
+  <div class="lb-bar"><span id="lb-count"></span><span>✕ закрыть</span></div>
+</div>
+<div class="modal" id="share-modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <button class="x" id="sh-close" aria-label="Закрыть">✕</button>
+    <h3 id="sh-title">Поделиться результатом <span class="e">📤</span></h3>
+    <p>Отправь другу, пусть тоже узнает, сова он или жаворонок</p>
+    <div class="sh-row">
+      <a id="sh-tg" class="sh tg" target="_blank" rel="noopener">Телеграм</a>
+      <a id="sh-wa" class="sh wa" target="_blank" rel="noopener">WhatsApp</a>
+      <a id="sh-vk" class="sh vk" target="_blank" rel="noopener">ВКонтакте</a>
+    </div>
+    <label for="share-text">Или скопируй текст:</label>
+    <textarea id="share-text" readonly rows="4"></textarea>
+    <button class="cta" id="sh-copy" style="font-size:15px;letter-spacing:.04em;padding:15px;margin-top:12px">Скопировать текст и ссылку</button>
+  </div>
+</div>
+
+
+<script>
+/* ===== НАСТРОЙКИ ===== */
+// Когда появится ссылка на оплату/бота, вставь её в кавычки:
+const JOIN_URL = "";
+const SITE_URL = "https://challengology.github.io/plate-game/";
+const MAX = 6; // сколько порций помещается на тарелку за один приём пищи
+
+/* ===== ПРИЁМЫ ПИЩИ (уровни) =====
+   ideal — доля групп на тарелке по принципу «Здоровой тарелки» Гарвардской школы общественного здравоохранения.
+   Утром фрукты и ягоды считаются наравне с овощами, а нормы мягче: половина тарелки овощей на завтрак нереалистична. */
+const MEALS = [
+  {k:"b", name:"Завтрак", ic:"🌅", task:"Собери свой обычный завтрак", sub:"Как ты завтракаешь в будний день", ideal:{veg:35, prot:30, grain:35}},
+  {k:"l", name:"Обед",    ic:"☀️", task:"Собери свой обычный обед",    sub:"Что обычно на тарелке днём",      ideal:{veg:50, prot:25, grain:25}},
+  {k:"d", name:"Ужин",    ic:"🌙", task:"Собери свой обычный ужин",    sub:"Как ты ешь вечером на самом деле", ideal:{veg:50, prot:25, grain:25}},
+];
+
+/* ===== ГРУППЫ И ПРОДУКТЫ =====
+   g — группа: veg = овощи и фрукты, prot = белок, grain = крупы и гарниры, fat = полезные жиры, junk = фастфуд и сладкое.
+   w — когда продукт показывается: "b" только на завтрак, "ld" только на обед и ужин, без w — всегда. */
+const GROUPS = {
+  veg:  {name:"Овощи и фрукты",   ic:"🥦", color:"#6BCB77"},
+  prot: {name:"Белок",            ic:"🍗", color:"#F28B50"},
+  grain:{name:"Крупы и гарниры",  ic:"🍚", color:"#F6C35B"},
+  fat:  {name:"Полезные жиры",    ic:"🥑", color:"#9B8CFF"},
+  junk: {name:"Фастфуд и сладкое",ic:"🍟", color:"#E4576E"},
+};
+const IDEAL_DAY = {veg:45, prot:27, grain:28, fat:0, junk:0}; // в среднем за день
+const FOODS = [
+  {e:"🥗", n:"Салат", g:"veg"}, {e:"🥦", n:"Брокколи", g:"veg", w:"ld"}, {e:"🥕", n:"Морковь", g:"veg"}, {e:"🍅", n:"Помидоры", g:"veg"},
+  {e:"🥒", n:"Огурцы", g:"veg"}, {e:"🫑", n:"Перец", g:"veg"}, {e:"🍎", n:"Яблоко", g:"veg"}, {e:"🍌", n:"Банан", g:"veg"},
+  {e:"🍓", n:"Ягоды", g:"veg", w:"b"},
+  {e:"🍗", n:"Курица", g:"prot", w:"ld"}, {e:"🐟", n:"Рыба", g:"prot", w:"ld"}, {e:"🥚", n:"Яйца", g:"prot"}, {e:"🍳", n:"Омлет", g:"prot", w:"b"},
+  {e:"🥩", n:"Говядина", g:"prot", w:"ld"}, {e:"🫘", n:"Фасоль", g:"prot", w:"ld"}, {e:"🧀", n:"Творог, сыр", g:"prot"},
+  {e:"🥛", n:"Йогурт, кефир", g:"prot", w:"b"}, {e:"🥞", n:"Сырники", g:"prot", w:"b"},
+  {e:"🥣", n:"Овсянка", g:"grain", w:"b"}, {e:"🥪", n:"Бутерброд", g:"grain", w:"b"},
+  {e:"🍚", n:"Рис", g:"grain", w:"ld"}, {e:"🌾", n:"Гречка", g:"grain", w:"ld"}, {e:"🍝", n:"Макароны", g:"grain", w:"ld"}, {e:"🥔", n:"Картофель", g:"grain", w:"ld"},
+  {e:"🍞", n:"Хлеб", g:"grain"}, {e:"🫓", n:"Лаваш", g:"grain", w:"ld"},
+  {e:"🥑", n:"Авокадо", g:"fat"}, {e:"🥜", n:"Орехи", g:"fat"},
+  {e:"🥐", n:"Круассан", a:"круассан", g:"junk", w:"b"}, {e:"🍯", n:"Варенье, мёд", a:"варенье", g:"junk", w:"b"},
+  {e:"🍟", n:"Картошка фри", a:"картошку фри", g:"junk", w:"ld"}, {e:"🌭", n:"Сосиски", a:"сосиски", g:"junk"}, {e:"🍔", n:"Бургер", a:"бургер", g:"junk", w:"ld"},
+  {e:"🍕", n:"Пицца", a:"пиццу", g:"junk", w:"ld"}, {e:"🍰", n:"Десерт", a:"десерт", g:"junk"}, {e:"🥤", n:"Газировка", a:"газировку", g:"junk"},
+];
+const TABS = [["all","Всё"],["veg","🥦 Овощи и фрукты"],["prot","🍗 Белок"],["grain","🍚 Крупы"],["fat","🥑 Жиры"],["junk","🍟 Вкусняшки"]];
+const MEAL_IN = {b:"на завтрак", l:"на обед", d:"на ужин"};
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+const TYPES = {
+  B:{ic:"🏆", name:"Сбалансированный день", short:"Твоя еда за день почти как у нутрициолога",
+     about:"Овощей много, белок есть в каждом приёме пищи, гарниры в меру. Такой рацион даёт ровную энергию весь день и сытость без тяжести. Осталось главное: чтобы так выглядел не один день, а большинство.",
+     tips:[["🔁","Держи такой рацион хотя бы 5 дней из 7 — это уже устойчивая привычка."],["🌈","Меняй овощи по цветам: чем разнообразнее тарелка, тем больше пользы."],["💧","Пей воду в течение дня, а не только когда захочется пить."]]},
+  A:{ic:"👍", name:"Почти баланс", short:"Хорошая база, нужна небольшая настройка",
+     about:"В твоём дне есть всё нужное, но пропорции немного съехали. Это хорошая новость: чтобы выйти на баланс, не нужно менять рацион целиком, достаточно сдвинуть пару порций.",
+     tips:[["⚖️","Смотри на обед и ужин как на круг из четырёх частей: две части овощи, одна белок, одна гарнир."],["🥗","Начинай обед и ужин с овощей, тогда гарнира захочется меньше."],["🍳","Добавь белок в завтрак: яйца, творог или йогурт держат сытость до обеда."]]},
+  V:{ic:"🥦", name:"Мало овощей", short:"Овощам в твоём дне тесно",
+     about:"Овощи и фрукты должны занимать около половины тарелки, а у тебя их заметно меньше. Из-за этого голод возвращается быстрее, а клетчатки и витаминов не хватает.",
+     tips:[["🥒","Добавляй к каждому приёму пищи хотя бы одну порцию овощей или фруктов."],["🥕","Держи под рукой то, что не нужно готовить: черри, огурцы, морковные палочки, ягоды."],["🥔","Помни: картофель по пользе ближе к гарниру, чем к овощам."]]},
+  P:{ic:"🍗", name:"Белковый перекос", short:"Много мяса, мало всего остального",
+     about:"Белок важен, но когда он занимает половину тарелки и больше, места не остаётся для овощей и клетчатки. Сытость есть, а разнообразия и лёгкости нет.",
+     tips:[["🥦","Сократи белок до четверти тарелки, а освободившееся место отдай овощам."],["🐟","Чередуй источники белка: рыба, яйца, бобовые, творог, а не только мясо."],["🥩","Красное мясо и колбасы лучше есть пореже, а курицу, рыбу и бобовые почаще."]]},
+  C:{ic:"🍝", name:"Углеводный день", short:"Гарниры и выпечка — главные герои твоего дня",
+     about:"Каши, макароны, хлеб и картошка занимают больше половины тарелки. Такая еда быстро даёт энергию и так же быстро её забирает: через пару часов снова хочется есть, а к вечеру тянет на сладкое.",
+     tips:[["🌾","Выбирай цельнозерновое: гречку, бурый рис, овсянку, цельнозерновой хлеб."],["🥗","Уменьши гарнир до четверти тарелки и добавь овощи."],["🍳","Добавь белок в каждый приём пищи: с ним углеводы усваиваются мягче."]]},
+  F:{ic:"🍟", name:"Фастфуд-день", short:"Вкусно, быстро, но организму маловато",
+     about:"Заметную часть дня занимают фастфуд, выпечка, сладкое или газировка. Это не преступление, а частый результат усталости и нехватки времени. Но если так выглядит обычный день, организму не хватает белка, овощей и стабильной энергии.",
+     tips:[["🔄","Не запрещай любимое. Просто добавь к нему овощи и белок, и пусть вкусняшка займёт меньше места."],["⏱️","Заготовь быстрый полезный вариант на 10 минут: яйца, овощи, хлебец — на случай, когда устал."],["🥤","Начни с напитков: газировку замени водой или чаем. Это самое простое изменение с заметным эффектом."]]},
+};
+
+/* ===== СОСТОЯНИЕ ===== */
+const app = document.getElementById('app');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let meal = 0, plates = [[],[],[]], done = [false,false,false], tab = 'all';
+const plate = () => plates[meal];
+const logoSm = `<svg aria-hidden="true"><use href="#logo"/></svg>`;
+// позиции продуктов на тарелке (в процентах)
+const SPOTS = [[50,50],[50,23],[75,40],[68,72],[32,72],[25,40]];
+const shown = (f, m) => !f.w || (f.w === 'b' ? m === 0 : m > 0);
+
+/* ===== СТАРТ ===== */
+function start(){
+  document.body.classList.add('home');
+  meal = 0; plates = [[],[],[]]; done = [false,false,false]; tab = 'all';
+  app.innerHTML = `
+  <div class="brand">${logoAnim}<b class="rise" style="animation-delay:.5s">Челленджология</b><span class="rise" style="animation-delay:.6s">Ежедневные полезные привычки</span></div>
+  <div class="eyebrow rise" style="animation-delay:.8s">ИГРА</div>
+  <h1 class="title rise" style="animation-delay:.9s">СОБЕРИ ТАРЕЛКУ</h1>
+  <p class="lead rise" style="animation-delay:1.05s">Собери свой обычный завтрак, обед и ужин и узнай, насколько сбалансировано твоё питание за день.</p>
+  <div class="stats rise" style="animation-delay:1.2s">
+    <div class="stat"><b>3</b><span>приёма пищи</span></div>
+    <div class="stat"><b>~3</b><span>минуты</span></div>
+    <div class="stat"><b>6</b><span>типов дня</span></div>
+  </div>
+  <div class="box rise" style="animation-delay:1.3s">
+    <h3>ТРИ ТАРЕЛКИ ЗА ДЕНЬ:</h3>
+    <div class="levels">${MEALS.map((m,n) => `<div><span class="e">${m.ic}</span><b>${m.name}</b></div>`).join('')}</div>
+  </div>
+  <div class="box rise" style="animation-delay:1.35s">
+    <h3>КАК ИГРАТЬ:</h3>
+    <ul class="list">
+      <li><span class="e">👆</span><span><b>Перетащи</b> продукт на тарелку или просто <b>нажми</b> на него</span></li>
+      <li><span class="e">🍽️</span><span>На тарелку помещается до ${MAX} порций. Одна порция ≈ одна горсть</span></li>
+      <li><span class="e">❌</span><span>Передумал? Нажми на продукт на тарелке, и он уберётся</span></li>
+    </ul>
+    <p class="mind">Собирай честно, как ешь на самом деле, а не как «правильно». Иначе результат будет не про тебя.</p>
+  </div>
+  <button class="cta rise" id="go" style="animation-delay:1.45s">ИГРАТЬ <span aria-hidden="true">→</span></button>
+  <p class="src">Оценка построена на принципе «Здоровой тарелки» Гарвардской школы общественного здравоохранения (Harvard T.H. Chan School of Public Health).</p>`;
+  document.getElementById('go').onclick = () => { meal = 0; game(); };
+  scrollTo(0,0);
+}
+
+/* ===== УРОВЕНЬ ===== */
+let dirIn = true;
+function game(){
+  document.body.classList.remove('home');
+  const M = MEALS[meal];
+  tab = 'all';
+  const anyDone = done.some(Boolean);
+  app.innerHTML = `
+  <div class="mini"><div class="t"><b>ЧЕЛЛЕНДЖОЛОГИЯ</b> · собери тарелку</div>${logoSm}</div>
+  <div class="lvl-bar">${MEALS.map((m,n) => `<div class="${n<meal?'ok':n===meal?'now':''}"><span class="e">${n<meal ? (done[n]?'✅':'⏭️') : m.ic}</span>${m.name}</div>`).join('')}</div>
+  <div class="game-top"><span>Тарелка ${meal+1} из 3 · <span id="cnt">0 / ${MAX}</span></span></div>
+  <div class="stage${dirIn ? " enter" : ""}" id="stage">
+  <p class="task"><span class="e">${M.ic}</span> ${M.task}</p>
+  <p class="task-sub">${M.sub}</p>
+  <div class="plate-wrap"><div class="plate" id="plate"></div></div>
+  <div class="fill"><span>Тарелка</span><div class="ft"><i id="fillbar"></i></div><span id="fillpct">0%</span></div>
+  <div class="tray-tabs" id="tabs">${TABS.map(([k,n]) => `<button class="tab${k===tab?' on':''}" data-k="${k}">${n}</button>`).join('')}</div>
+  <div class="tray" id="tray"></div>
+  <div class="plate-actions">
+    <button class="ghost" id="clear"><span class="e">🧽</span> Очистить</button>
+    <button class="cta" id="done" disabled style="margin-top:0;font-size:16px;letter-spacing:.08em">ГОТОВО ✓</button>
+  </div>
+  <p class="ghint" id="hint">Положи хотя бы 2 порции, чтобы перейти дальше</p>
+  </div>
+  ${meal < 2 || anyDone ? `<button class="skip" id="skip">${meal < 2 ? `Не ем ${MEAL_IN[M.k]} — пропустить` : 'Пропустить ужин и показать результат'}</button>` : ''}`;
+  document.getElementById('tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t===b)); renderTray(); };
+  document.getElementById('clear').onclick = () => { plates[meal] = []; renderPlate(); };
+  document.getElementById('done').onclick = () => { if (plate().length >= 2) mealDone(); };
+  const sk = document.getElementById('skip'); if (sk) sk.onclick = () => { plates[meal] = []; done[meal] = false; next(); };
+  renderTray(); renderPlate();
+  scrollTo(0,0);
+}
+
+function renderTray(){
+  const tray = document.getElementById('tray');
+  tray.innerHTML = FOODS.map((f,k) => (shown(f, meal) && (tab==='all' || f.g===tab)) ? `<div class="food" data-k="${k}" role="button" tabindex="0" aria-label="Положить: ${f.n}"><span class="e">${f.e}</span>${f.n}</div>` : '').join('');
+  tray.querySelectorAll('.food').forEach(attachDrag);
+}
+
+function renderPlate(){
+  const p = document.getElementById('plate'); if (!p) return;
+  const pl = plate();
+  p.innerHTML = pl.length ? pl.map((k,n) => `<button class="pi" style="left:${SPOTS[n][0]}%;top:${SPOTS[n][1]}%" data-n="${n}" aria-label="Убрать: ${FOODS[k].n}">${FOODS[k].e}</button>`).join('')
+                          : `<div class="empty">Перетащи сюда продукты 👇</div>`;
+  p.querySelectorAll('.pi').forEach(b => b.onclick = () => { plate().splice(+b.dataset.n, 1); renderPlate(); });
+  const pct = Math.round(pl.length / MAX * 100);
+  document.getElementById('fillbar').style.width = pct + '%';
+  document.getElementById('fillpct').textContent = pct + '%';
+  document.getElementById('cnt').textContent = `${pl.length} / ${MAX}`;
+  document.getElementById('done').disabled = pl.length < 2;
+  document.getElementById('hint').textContent = pl.length < 2 ? 'Положи хотя бы 2 порции, чтобы перейти дальше'
+    : pl.length < MAX ? 'Можно добавить ещё или нажать «Готово»' : 'Тарелка полная! Жми «Готово»';
+}
+
+function addFood(k){
+  if (plate().length >= MAX) { toast('Тарелка полная 🍽️ Убери что-нибудь или жми «Готово»'); return; }
+  plate().push(k); renderPlate();
+}
+
+function attachDrag(el){
+  const k = +el.dataset.k;
+  let sx, sy, ghost = null, moved = false;
+  const plateEl = () => document.getElementById('plate');
+  const over = (x,y) => { const r = plateEl().getBoundingClientRect(); const cx = r.left + r.width/2, cy = r.top + r.height/2; return Math.hypot(x-cx, y-cy) < r.width/2 + 10; };
+  el.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; moved = false; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (sx === undefined) return;
+    if (!moved && Math.hypot(e.clientX-sx, e.clientY-sy) > 8) {
+      moved = true; ghost = document.createElement('div'); ghost.className = 'ghostfood'; ghost.textContent = FOODS[k].e; document.body.appendChild(ghost);
+    }
+    if (ghost) { ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px'; plateEl().classList.toggle('hover', over(e.clientX, e.clientY)); }
+  });
+  const end = e => {
+    if (sx === undefined) return;
+    if (ghost) { if (over(e.clientX, e.clientY)) addFood(k); ghost.remove(); ghost = null; plateEl().classList.remove('hover'); }
+    else if (!moved) addFood(k); // простое нажатие тоже кладёт продукт
+    sx = undefined;
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', () => { if (ghost) { ghost.remove(); ghost = null; } plateEl().classList.remove('hover'); sx = undefined; });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addFood(k); } });
+}
+
+
+/* ===== ПОДСЧЁТ ===== */
+function shares(items){
+  const cnt = {veg:0,prot:0,grain:0,fat:0,junk:0};
+  items.forEach(k => cnt[FOODS[k].g]++);
+  const sh = {}; for (const g in cnt) sh[g] = items.length ? cnt[g]/items.length : 0;
+  return {cnt, sh};
+}
+function mealScore(items, m){
+  const {sh} = shares(items), I = MEALS[m].ideal;
+  const pen = Math.abs(sh.veg-I.veg/100)*90 + Math.abs(sh.prot-I.prot/100)*70 + Math.abs(sh.grain-I.grain/100)*70 + sh.junk*100 + Math.max(0, sh.fat-.2)*60;
+  return Math.max(10, Math.min(100, Math.round(100 - pen))); // минимум 10: собранная тарелка — уже шаг
+}
+const verdict = s => s >= 80 ? ['Отлично','🔥'] : s >= 65 ? ['Хорошо','👍'] : s >= 45 ? ['Неплохо, но есть перекос','🤏'] : ['Сильный перекос','⚠️'];
+
+function oneChange(items, m){
+  const {cnt, sh} = shares(items), I = MEALS[m].ideal, N = items.length, where = MEAL_IN[MEALS[m].k];
+  const junk = items.filter(k => FOODS[k].g === 'junk');
+  if (junk.length) return `${cap(where)} замени ${junk.length > 1 ? 'одну из вкусняшек' : FOODS[junk[0]].a} на порцию ${m === 0 ? 'фруктов, ягод или белка' : 'овощей или белка'}. Всего одна замена, и тарелка станет заметно сбалансированнее.`;
+  const needVeg = Math.max(1, Math.round(N*I.veg/100) - cnt.veg);
+  if (sh.veg < I.veg/100 - .1) return `${cap(where)} добавь ещё ${needVeg} порци${needVeg === 1 ? 'ю' : 'и'} ${m === 0 ? 'фруктов или ягод' : 'овощей'}. Это самый простой способ сделать еду сытнее и полезнее.`;
+  if (sh.grain > I.grain/100 + .1) return `${cap(where)} убери одну порцию гарнира, а на её место положи ${m === 0 ? 'фрукты или белок' : 'овощи'}.`;
+  if (sh.prot > I.prot/100 + .15) return `${cap(where)} сократи белок на одну порцию и добавь вместо неё ${m === 0 ? 'фрукты или кашу' : 'овощи или крупу'}.`;
+  if (sh.prot < I.prot/100 - .1) return `${cap(where)} добавь порцию белка: ${m === 0 ? 'яйца, творог или йогурт' : 'рыбу, курицу, яйца или фасоль'}. С ним сытость держится дольше.`;
+  return `Попробуй собрать такой же день завтра ещё раз, и послезавтра тоже. Привычка — это повторение.`;
+}
+
+/* ===== ПЕРЕХОД МЕЖДУ УРОВНЯМИ ===== */
+function mealDone(){
+  // без промежуточных оценок: сразу следующий приём пищи, все баллы — только в итоге
+  done[meal] = true;
+  const st = document.getElementById('stage');
+  if (!RM && st) { st.classList.remove('enter'); st.classList.add('leave'); }
+  if (meal < 2) toast(`✅ ${MEALS[meal].name} собран. Дальше ${MEALS[meal+1].name.toLowerCase()} ${MEALS[meal+1].ic}`);
+  setTimeout(next, RM ? 0 : 280);
+}
+function next(){
+  if (meal < 2) { meal++; game(); }
+  else if (done.some(Boolean)) result();
+  else start();
+}
+
+function donut(parts){
+  const r = 52, C = 2*Math.PI*r; let off = 0;
+  const segs = parts.filter(p => p.v > 0).map(p => { const len = p.v/100*C; const s = `<circle r="${r}" cx="70" cy="70" fill="none" stroke="${p.c}" stroke-width="30" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join('');
+  return `<svg viewBox="0 0 140 140" style="transform:rotate(-90deg)"><circle r="${r}" cx="70" cy="70" fill="none" stroke="#0E2533" stroke-width="30"/>${segs}</svg>`;
+}
+
+/* ===== ИТОГ ДНЯ ===== */
+function result(){
+  const ms = MEALS.map((m,n) => done[n] ? {n, s: mealScore(plates[n], n)} : null).filter(Boolean);
+  const day = Math.round(ms.reduce((a,x) => a + x.s, 0) / ms.length);
+  const all = ms.flatMap(x => plates[x.n]);
+  const {sh} = shares(all);
+  let type;
+  if (sh.junk >= .25) type = 'F';
+  else if (day >= 75) type = 'B';
+  else if (sh.prot >= .45) type = 'P';
+  else if (sh.grain >= .45) type = 'C';
+  else if (sh.veg < .35) type = 'V';
+  else type = 'A';
+  const t = TYPES[type];
+  const best = ms.reduce((a,b) => b.s > a.s ? b : a), worst = ms.reduce((a,b) => b.s < a.s ? b : a);
+  const sameAll = best.s === worst.s;
+  const one = oneChange(plates[worst.n], worst.n);
+  const ringC = 2*Math.PI*62;
+  const mine = Object.keys(GROUPS).map(g => ({v: Math.round(sh[g]*100), c: GROUPS[g].color}));
+  const ideal = Object.keys(GROUPS).map(g => ({v: IDEAL_DAY[g], c: GROUPS[g].color}));
+  app.innerHTML = `
+  <div class="mini"><div class="t"><b>ЧЕЛЛЕНДЖОЛОГИЯ</b> · твой результат</div>${logoSm}</div>
+  <div class="res-type e pop" style="animation-delay:.15s">${t.ic}</div>
+  <div class="eyebrow rise" style="margin-top:14px;animation-delay:.45s">ТВОЙ ДЕНЬ НА ТАРЕЛКЕ</div>
+  <h1 class="title rise" style="font-size:clamp(28px,7vw,40px);animation-delay:.55s">${t.name.toUpperCase()}</h1>
+  <p class="lead rise" style="animation-delay:.65s">${t.short}</p>
+  <div class="score-ring rise" style="animation-delay:.75s">
+    <svg viewBox="0 0 140 140"><circle r="62" cx="70" cy="70" fill="none" stroke="#0E2533" stroke-width="12"/><circle id="ring" r="62" cx="70" cy="70" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${ringC}" stroke-dashoffset="${RM ? ringC*(1-day/100) : ringC}" style="transition:stroke-dashoffset 1.4s cubic-bezier(.25,.9,.25,1)"/>
+      <defs><linearGradient id="rg"><stop offset="0" stop-color="#1EC8E8"/><stop offset="1" stop-color="#27E0C6"/></linearGradient></defs></svg>
+    <div class="num"><b id="pts">${RM ? day : 0}</b><span>баланс дня из 100</span></div>
+  </div>
+
+  <div class="box rise" style="animation-delay:.95s"><h3><span class="e">📅</span> ТРИ ТАРЕЛКИ ТВОЕГО ДНЯ</h3>
+    <div class="meals">${MEALS.map((m,n) => {
+      if (!done[n]) return `<div class="mrow skipped rise" style="animation-delay:${1.05+n*.15}s"><div class="mh"><span><span class="e">${m.ic}</span> ${m.name}</span><span>пропущен</span></div></div>`;
+      const s = mealScore(plates[n], n), tag = ms.length > 1 && !sameAll && s === best.s ? '<em class="good">🏆 лучший</em>' : ms.length > 1 && !sameAll && s === worst.s ? '<em class="bad">⚠️ здесь проседаешь</em>' : '';
+      return `<div class="mrow rise${tag.includes("bad") ? " warn" : ""}" style="animation-delay:${1.05+n*.15}s"><div class="mh"><span><span class="e">${m.ic}</span> ${m.name} ${tag}</span><b>${s}</b></div><div class="mp">${plates[n].map(k=>FOODS[k].e).join('')}</div><div class="bt"><i data-w="${s}"></i></div></div>`;
+    }).join('')}</div>
+  </div>
+
+  <div class="one"><span class="e">🎯</span><div><b>Одно изменение на завтра</b><p>${one}</p></div></div>
+
+  <div class="box"><h3><span class="e">🍽️</span> ТВОЙ ДЕНЬ И ИДЕАЛЬНЫЙ</h3>
+    <div class="compare">
+      <div class="cmp">${donut(mine)}<h4>Твой</h4></div>
+      <div class="cmp">${donut(ideal)}<h4>Идеальный</h4></div>
+    </div>
+    <div class="leg">${Object.keys(GROUPS).map(g => `<div><i style="background:${GROUPS[g].color}"></i><span>${GROUPS[g].name}</span><b>${Math.round(sh[g]*100)}%</b><span class="t">норма ${g==='fat' ? 'немного' : g==='junk' ? 'редко' : '~' + IDEAL_DAY[g] + '%'}</span></div>`).join('')}</div>
+  </div>
+
+  <div class="box"><h3><span class="e">🔍</span> ЧТО ЭТО ЗНАЧИТ</h3><p style="margin:0;font-size:15.5px;line-height:1.6;color:#D5E2EA">${t.about}</p></div>
+
+  <div class="box"><h3><span class="e">💡</span> 3 СОВЕТА ДЛЯ ТЕБЯ</h3>
+    <ul class="list">${t.tips.map(x=>`<li><span class="e">${x[0]}</span><span>${x[1]}</span></li>`).join('')}</ul>
+  </div>
+
+  ${clubBlock("Собрать тарелку один раз легко. Сложнее — каждый день", "🍽️", "Полезное питание складывается из маленьких привычек, которые повторяются изо дня в день. В клубе мы закрепляем их вместе, по 7 дней на каждую.")}
+
+  <div class="row2">
+    <button class="ghost" id="share"><span class="e">📤</span> Поделиться результатом</button>
+    <button class="ghost" id="again"><span class="e">🔁</span> Собрать заново</button>
+  </div>
+  <p class="src">Оценка построена на принципе «Здоровой тарелки» Гарвардской школы общественного здравоохранения: на обед и ужин половина тарелки — овощи и фрукты, четверть — белок, четверть — цельнозерновые крупы. Для завтрака нормы мягче. Игра не является медицинской рекомендацией.</p>`;
+
+  document.getElementById('again').onclick = start;
+  const j = document.getElementById('join'); if (j) j.onclick = () => toast('Ссылка на вступление скоро появится 🙌');
+  document.getElementById('share').onclick = () => {
+    const txt = `Я собрал(а) свой день в игре «Собери тарелку» от Челленджологии: «${t.name}» ${t.ic}, баланс дня ${day} из 100. А у тебя какой? 👇`;
+    const isPhone = matchMedia('(pointer:coarse)').matches;
+    if (isPhone && navigator.share) navigator.share({ title:'Собери тарелку', text:txt, url:SITE_URL }).catch(e => { if (e && e.name !== 'AbortError') openShare(txt, SITE_URL); });
+    else openShare(txt, SITE_URL);
+  };
+  initCarousel();
+  const fill = () => document.querySelectorAll('.mrow .bt i').forEach((i,n) => setTimeout(() => i.style.width = i.dataset.w + '%', RM ? 0 : n*150));
+  if (RM) fill();
+  else {
+    setTimeout(() => { document.getElementById('ring').style.strokeDashoffset = ringC*(1-day/100); fill(); }, 800);
+    const num = document.getElementById('pts'), t0 = performance.now() + 800, dur = 1400;
+    const tick = now => { const k = Math.min(1, Math.max(0, (now-t0)/dur)); num.textContent = Math.round(day*(1-Math.pow(1-k,3))); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    setTimeout(() => { num.textContent = day; }, 800 + dur + 100); // на случай, если вкладка была свёрнута
+  }
+  scrollTo(0,0);
+}
+
+/* ===== БЛОК КЛУБА (общий для всех тестов, меняются только заголовок и фраза) ===== */
+function clubBlock(title, emoji, bridge){
+  return `
+  <div class="box club">
+    <h3>${title} <span class="e">${emoji}</span></h3>
+    <p>${bridge}</p>
+    <p style="margin-top:16px"><b style="color:var(--teal)">Челленджология</b> — для тех, кто:</p>
+    <ul class="for">
+      <li><span class="e">⏳</span><span>хочет развиваться, но постоянно откладывает или бросает;</span></li>
+      <li><span class="e">🧭</span><span>хочет изменить свою жизнь, но не знает, с чего начать;</span></li>
+      <li><span class="e">🫂</span><span>хочет развиваться, но устал делать это в одиночку;</span></li>
+      <li><span class="e">📉</span><span>уже работает над собой, но не хватает постоянства;</span></li>
+      <li><span class="e">🔋</span><span>устал от разовых марафонов и мотивации на пару дней.</span></li>
+    </ul>
+    <div class="arrow e">⬇️</div>
+    <div class="promise">Сформируй полезные привычки <span>в игровом формате</span> с помощью 7-дневных челленджей в окружении единомышленников</div>
+    <div class="feat">
+      <div class="wide"><span class="e">🌙</span><span><b>3 сферы саморазвития:</b> сон, питание, физическая активность</span></div>
+      <div><span class="e">🔥</span><span><b>55 челленджей</b></span></div>
+      <div><span class="e">🎮</span><span><b>Игровой формат:</b> очки, статусы, уровни</span></div>
+      <div><span class="e">🎁</span><span><b>Бонусы и призы</b></span></div>
+      <div><span class="e">👥</span><span><b>Сильное окружение</b></span></div>
+    </div>
+    <h3 style="margin-top:24px">Загляни внутрь клуба <span class="e">👀</span></h3>
+    <div class="car">
+      <div class="car-track" id="car-track">
+        ${SLIDES.map((s,n)=>`<button class="car-slide" data-n="${n}" aria-label="Открыть: ${s.alt}"><img src="img/${s.f}" alt="${s.alt}" width="1080" height="1350" ${n>1?'loading="lazy"':''}></button>`).join('')}
+      </div>
+      <button class="car-nav prev" id="car-prev" aria-label="Назад">‹</button>
+      <button class="car-nav next" id="car-next" aria-label="Вперёд">›</button>
+    </div>
+    <div class="car-dots" id="car-dots">${SLIDES.map((s,n)=>`<i class="${n?'':'on'}"></i>`).join('')}</div>
+    <p class="car-hint">Листай вбок, нажми, чтобы увеличить</p>
+    <h3 style="margin-top:22px">Хватит ждать подходящего момента <span class="e">⏰</span></h3>
+    <ol class="path">
+      <li><span class="e">1️⃣</span><span>Заходи в Челленджологию</span></li>
+      <li><span class="e">2️⃣</span><span>Определи свою цель</span></li>
+      <li><span class="e">3️⃣</span><span>Выбирай челлендж</span></li>
+      <li><span class="e">4️⃣</span><span>Начинай системно менять себя вместе с людьми, которые тоже хотят стать лучше</span></li>
+      <li><span class="e">5️⃣</span><span>Получай бонусы и призы за регулярность и саморазвитие</span></li>
+    </ol>
+    ${JOIN_URL ? `<a class="cta shine" href="${JOIN_URL}" target="_blank" rel="noopener">ХОЧУ В КЛУБ <span class="e" style="letter-spacing:0">🚀</span></a>`
+               : `<button class="cta shine" id="join">ХОЧУ В КЛУБ <span class="e" style="letter-spacing:0">🚀</span></button>`}
+    <p class="note">Откроется Телеграм-бот: там подробно о клубе, стоимость и оплата</p>
+  </div>`;
+}
+
+/* Звёзды на фоне */
+(() => {
+  const box = document.getElementById('stars'); let html = '';
+  for (let n = 0; n < 60; n++) {
+    const big = Math.random() < .2;
+    html += `<i class="star${big?' b':''}" style="left:${(Math.random()*100).toFixed(2)}%;top:${(Math.random()*70).toFixed(2)}%;--d:${(3+Math.random()*4).toFixed(1)}s;--dl:${(Math.random()*5).toFixed(1)}s;--o:${(.5+Math.random()*.5).toFixed(2)}"></i>`;
+  }
+  box.innerHTML = html;
+})();
+
+/* Анимированный логотип для стартового экрана */
+const logoAnim = `<svg class="logo logo-anim" viewBox="0 0 100 100" aria-hidden="true">
+  <rect x="2" y="2" width="96" height="96" rx="24" fill="url(#lg)" stroke="#13204A" stroke-width="1.2"/>
+  <path d="M21 50 L43 72 L74 34" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="74" cy="34" r="7.5" fill="#5BFFE0" stroke="#13204A" stroke-width="1.6"/></svg>`;
+
+/* ===== КАРУСЕЛЬ «Загляни внутрь клуба» =====
+   Картинки лежат в папке img. Чтобы поменять порядок или добавить слайд — правь этот список. */
+const SLIDES = [
+  {f:"slide-sleep.jpg",  alt:"Сфера «Сон»"},
+  {f:"slide-food.jpg",   alt:"Сфера «Питание»"},
+  {f:"slide-sport.jpg",  alt:"Сфера «Физическая активность»"},
+  {f:"slide-55.jpg",     alt:"55 челленджей"},
+  {f:"slide-game.jpg",   alt:"Игровой формат: уровни и очки опыта"},
+  {f:"slide-prizes.jpg", alt:"Бонусы и призы"},
+  {f:"slide-team.jpg",   alt:"Сильное окружение"},
+];
+function initCarousel(){
+  const track = document.getElementById('car-track'); if (!track) return;
+  const dots = [...document.querySelectorAll('#car-dots i')];
+  const slides = [...track.children];
+  const cur = () => Math.round(track.scrollLeft / slides[0].offsetWidth);
+  const go = n => { n = Math.max(0, Math.min(slides.length-1, n)); track.scrollTo({left: slides[n].offsetLeft - slides[0].offsetLeft, behavior:'smooth'}); };
+  track.addEventListener('scroll', () => { const c = cur(); dots.forEach((d,k)=>d.classList.toggle('on', k===c)); }, {passive:true});
+  document.getElementById('car-prev').onclick = () => go(cur()-1);
+  document.getElementById('car-next').onclick = () => go(cur()+1);
+  dots.forEach((d,k)=> d.onclick = () => go(k));
+  slides.forEach(s => s.onclick = () => openLightbox(+s.dataset.n));
+}
+let lbN = 0;
+function openLightbox(n){
+  lbN = n; const lb = document.getElementById('lightbox');
+  document.getElementById('lb-img').src = 'img/' + SLIDES[n].f;
+  document.getElementById('lb-img').alt = SLIDES[n].alt;
+  document.getElementById('lb-count').textContent = `${n+1} / ${SLIDES.length}`;
+  lb.hidden = false;
+}
+function lbStep(d){ openLightbox((lbN + d + SLIDES.length) % SLIDES.length); }
+(() => {
+  const lb = document.getElementById('lightbox');
+  lb.addEventListener('click', e => {
+    if (e.target.closest('#lb-prev')) return lbStep(-1);
+    if (e.target.closest('#lb-next')) return lbStep(1);
+    lb.hidden = true;
+  });
+  let x0 = null;
+  lb.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive:true});
+  lb.addEventListener('touchend', e => { if (x0===null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50){ lbStep(dx<0?1:-1); } x0 = null; });
+  document.addEventListener('keydown', e => { if (lb.hidden) return; if (e.key==='ArrowRight') lbStep(1); if (e.key==='ArrowLeft') lbStep(-1); if (e.key==='Escape') lb.hidden = true; });
+})();
+
+/* Окно «Поделиться результатом» */
+function openShare(txt, url){
+  const full = `${txt}\n${url}`;
+  const m = document.getElementById('share-modal');
+  const ta = document.getElementById('share-text');
+  ta.value = full;
+  const enc = encodeURIComponent;
+  document.getElementById('sh-tg').href = `https://t.me/share/url?url=${enc(url)}&text=${enc(txt)}`;
+  document.getElementById('sh-wa').href = `https://wa.me/?text=${enc(full)}`;
+  document.getElementById('sh-vk').href = `https://vk.com/share.php?url=${enc(url)}&title=${enc(txt)}`;
+  const btn = document.getElementById('sh-copy');
+  btn.textContent = 'Скопировать текст и ссылку';
+  btn.onclick = () => {
+    const done = () => { btn.textContent = 'Скопировано ✓'; };
+    const fallback = () => { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch(e) { btn.textContent = 'Выдели текст выше и нажми Ctrl+C'; } };
+    if (navigator.clipboard) navigator.clipboard.writeText(full).then(done).catch(fallback); else fallback();
+  };
+  m.hidden = false;
+  ta.scrollTop = 0;
+}
+function closeShare(){ document.getElementById('share-modal').hidden = true; }
+document.getElementById('share-modal').addEventListener('click', e => { if (e.target.id === 'share-modal' || e.target.closest('#sh-close')) closeShare(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeShare(); });
+
+let tt;
+function toast(m){ const el=document.getElementById('toast'); el.textContent=m; el.hidden=false; clearTimeout(tt); tt=setTimeout(()=>el.hidden=true,2600); }
+
+start();
+</script>
+</body>
+</html>
