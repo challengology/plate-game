@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://challengology.github.io/plate-game/og-plate.png">
 <meta name="theme-color" content="#03080C">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&family=Noto+Color+Emoji&display=swap">
 <style>
 /* Layout: одна колонка до 640px, один экран = один шаг (старт → вопрос → результат), как в «Колесе привычек» */
 :root{
@@ -321,6 +321,16 @@ body:not(.home) #sky .stars{opacity:.25}
 .mrow.warn{border-radius:14px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both,meGlow 1.2s ease 2.4s both}
 .one{animation:rise .7s cubic-bezier(.2,.8,.2,1) 1.6s both}
 @media (prefers-reduced-motion:reduce){.stage,.plate,.mrow,.one,.lvl-bar div.now,.lvl-bar div.now .e{animation:none!important}}
+
+/* ===== Шрифт заголовков Unbounded (дизайн-система 1.0, 28.11.2026). Текст остаётся Manrope ===== */
+:root{--f-display:'Unbounded','Manrope',Arial,sans-serif}
+.title{font-family:var(--f-display);font-size:clamp(30px,7vw,40px);line-height:1.08;letter-spacing:-.01em}
+.title[style*="font-size"]{font-size:clamp(24px,6vw,34px)!important}
+.qhead h1{font-family:var(--f-display);font-size:clamp(22px,5vw,28px);line-height:1.15}
+.brand b{font-family:var(--f-display);font-weight:700;font-size:19px}
+.stat b{font-family:var(--f-display);font-size:24px}
+.score b,.score-ring .num b{font-family:var(--f-display);font-size:40px}
+@media (max-width:460px){.stat b{font-size:20px}}
 </style>
 </head>
 <body>
