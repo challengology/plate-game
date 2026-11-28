@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Собери тарелку</title>
-<!-- Версия 2.0: 3D-стол и объёмная еда -->
+<!-- Версия 2.2: настоящая форма ножа -->
 <meta name="description" content="Игра от Челленджологии: собери свой обычный завтрак, обед и ужин и узнай, насколько сбалансировано твоё питание за день.">
 <!-- Превью ссылки в Телеграме, ВКонтакте и мессенджерах -->
 <meta property="og:type" content="website">
@@ -527,30 +527,30 @@ function game(){ return has3D ? game3D() : game2D(); }
 
 const SPOTS3 = [[0,0],[0,-.78],[.74,-.24],[.46,.64],[-.46,.64],[-.74,-.24]];
 const MEAL_SKY = [
-  {bg:'#2B3A5C', hemi:['#FFE2B8','#5A4030',.5], sun:['#FFD49A',.8,[4,7,3]], exp:.82},   // утро
-  {bg:'#24466B', hemi:['#E8F1FF','#4A3A2E',.55], sun:['#FFFFFF',.85,[2,8,4]], exp:.85},   // день
-  {bg:'#101A33', hemi:['#7C8FD6','#2A1F18',.45], sun:['#FFB46B',.75,[-4,5,3]], exp:.9},   // вечер
+  {bg:'#2B3A5C', hemi:['#FFF1DC','#5A4030',.55], sun:['#FFE2B8',.85,[4,7,3]], exp:.95},   // утро
+  {bg:'#24466B', hemi:['#F2F7FF','#4A3A2E',.55], sun:['#FFFFFF',.85,[2,8,4]], exp:.95},   // день
+  {bg:'#101A33', hemi:['#9AA8E0','#2A1F18',.5], sun:['#FFC285',.85,[-4,5,3]], exp:1.0},   // вечер
 ];
 let P3 = null, THUMBS = null, SNAP = [null,null,null];
 
 /* ---------- модели еды ---------- */
 function foodModel(id){
   const T = THREE, g = new T.Group();
-  const M = (c, o={}) => new T.MeshStandardMaterial(Object.assign({color:c, roughness:.6, metalness:0}, o));
+  const M = (c, o={}) => new T.MeshStandardMaterial(Object.assign({color:c, roughness:.55, metalness:0, emissive:c, emissiveIntensity:.14}, o));
   const add = (geo, mat, x=0, y=0, z=0, rx=0, ry=0, rz=0, s) => { const m = new T.Mesh(geo, mat); m.position.set(x,y,z); m.rotation.set(rx,ry,rz); if (s) m.scale.set(...s); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
   const S = (r, w=20, h=14) => new T.SphereGeometry(r, w, h);
   const C = (rt, rb, h, s=24) => new T.CylinderGeometry(rt, rb, h, s);
   const RB = (w,h,d,r=.04) => new T.RoundedBoxGeometry(w,h,d,3,r);
   const bowl = (col, fill, fillCol, lumpy) => { add(C(.3,.2,.18), M(col, {roughness:.35}), 0,.09,0); add(C(.27,.27,.02), M(fillCol), 0,.17,0); if (lumpy) for (let i = 0; i < 9; i++) add(S(.07,10,8), M(fillCol), Math.cos(i*.7)*.15*(i%3?1:.3), .19, Math.sin(i*.7)*.15*(i%3?1:.3)); if (fill) fill(); };
   switch(id){
-    case 'salad': bowl('#F4F4F4', () => { [['#5DBB63',0,0],['#3E9B5A',.12,.08],['#7BD389',-.12,.05],['#5DBB63',.03,-.13]].forEach(([c,x,z]) => add(S(.11,10,8), M(c), x,.22,z,0,0,0,[1,.55,1])); add(S(.05), M('#E4402B'), .1,.26,-.06); add(S(.05), M('#E4402B'), -.08,.26,.1); }, '#5DBB63'); break;
-    case 'broccoli': for (let i = 0; i < 3; i++) { const a = i*2.1; add(C(.035,.05,.22,10), M('#8BC34A'), Math.cos(a)*.07,.11,Math.sin(a)*.07, Math.cos(a)*.3,0,Math.sin(a)*.3); [[0,0],[.06,.04],[-.05,.05],[.02,-.06]].forEach(([dx,dz]) => add(S(.075,10,8), M('#2E8B3A',{roughness:.9}), Math.cos(a)*.12+dx,.27,Math.sin(a)*.12+dz)); } break;
-    case 'carrot': [[-.1,0,.3],[.08,.05,-.4],[0,-.1,.1]].forEach(([x,z,r]) => { add(new T.ConeGeometry(.055,.42,14), M('#F08A24'), x,.06,z, Math.PI/2,0,r); add(C(.01,.01,.08,6), M('#4CAF50'), x+Math.cos(r)*.23,.06,z-Math.sin(r)*.23, Math.PI/2,0,r); }); break;
-    case 'tomato': [[-.1,0],[.1,.06],[0,-.12]].forEach(([x,z]) => { add(S(.12), M('#E53935',{roughness:.3}), x,.12,z,0,0,0,[1,.85,1]); add(new T.ConeGeometry(.04,.03,5), M('#2E7D32'), x,.22,z); }); break;
-    case 'cucumber': for (let i = 0; i < 5; i++) { add(C(.09,.09,.03,20), M('#2E7D32'), -.2+i*.1,.02+i*.012,0, 0,0,.25); add(C(.075,.075,.032,20), M('#C8E6A0'), -.2+i*.1,.022+i*.012,0, 0,0,.25); } break;
-    case 'apple': add(S(.17), M('#D32F2F',{roughness:.35}), 0,.17,0,0,0,0,[1,.92,1]); add(C(.012,.012,.08,6), M('#5D4037'), 0,.34,0); add(S(.05,8,6), M('#43A047'), .05,.34,0,0,0,.6,[1,.3,.6]); break;
-    case 'banana': { const b = add(new T.TorusGeometry(.22,.055,10,24,Math.PI*.75), M('#FDD835'), 0,.06,.1, Math.PI/2,0,Math.PI*.12); add(C(.02,.02,.05,6), M('#5D4037'), .2,.06,.02, 0,0,Math.PI/2); } break;
-    case 'berries': bowl('#F4F4F4', () => { for (let i = 0; i < 12; i++) add(S(.045,8,6), M(i%3 ? '#C62828' : '#3949AB',{roughness:.3}), Math.cos(i*1.3)*.15*((i%4)/4+.3), .21+(i%2)*.04, Math.sin(i*1.3)*.15*((i%4)/4+.3)); }, '#F8E1E1'); break;
+    case 'salad': bowl('#FFD54F', () => { [['#3FBF4A',0,0],['#2E9E45',.12,.08],['#62D96E',-.12,.05],['#3FBF4A',.03,-.13]].forEach(([c,x,z]) => add(S(.11,10,8), M(c), x,.22,z,0,0,0,[1,.55,1])); add(S(.05), M('#E4402B'), .1,.26,-.06); add(S(.05), M('#E4402B'), -.08,.26,.1); }, '#3FBF4A'); break;
+    case 'broccoli': for (let i = 0; i < 3; i++) { const a = i*2.1; add(C(.035,.05,.22,10), M('#7CC23A'), Math.cos(a)*.07,.11,Math.sin(a)*.07, Math.cos(a)*.3,0,Math.sin(a)*.3); [[0,0],[.06,.04],[-.05,.05],[.02,-.06]].forEach(([dx,dz]) => add(S(.075,10,8), M('#1F9A35',{roughness:.8}), Math.cos(a)*.12+dx,.27,Math.sin(a)*.12+dz)); } break;
+    case 'carrot': [[-.1,0,.3],[.08,.05,-.4],[0,-.1,.1]].forEach(([x,z,r]) => { add(new T.ConeGeometry(.055,.42,14), M('#FF7A00'), x,.06,z, Math.PI/2,0,r); add(C(.01,.01,.08,6), M('#4CAF50'), x+Math.cos(r)*.23,.06,z-Math.sin(r)*.23, Math.PI/2,0,r); }); break;
+    case 'tomato': [[-.1,0],[.1,.06],[0,-.12]].forEach(([x,z]) => { add(S(.12), M('#F2231B',{roughness:.3}), x,.12,z,0,0,0,[1,.85,1]); add(new T.ConeGeometry(.04,.03,5), M('#2E7D32'), x,.22,z); }); break;
+    case 'cucumber': for (let i = 0; i < 5; i++) { add(C(.09,.09,.03,20), M('#1E8E2E'), -.2+i*.1,.02+i*.012,0, 0,0,.25); add(C(.075,.075,.032,20), M('#9EDC5E'), -.2+i*.1,.022+i*.012,0, 0,0,.25); } break;
+    case 'apple': add(S(.17), M('#E8141B',{roughness:.3}), 0,.17,0,0,0,0,[1,.92,1]); add(C(.012,.012,.08,6), M('#5D4037'), 0,.34,0); add(S(.05,8,6), M('#43A047'), .05,.34,0,0,0,.6,[1,.3,.6]); break;
+    case 'banana': { const b = add(new T.TorusGeometry(.22,.055,10,24,Math.PI*.75), M('#FFD600'), 0,.06,.1, Math.PI/2,0,Math.PI*.12); add(C(.02,.02,.05,6), M('#5D4037'), .2,.06,.02, 0,0,Math.PI/2); } break;
+    case 'berries': bowl('#81D4FA', () => { for (let i = 0; i < 12; i++) add(S(.045,8,6), M(i%3 ? '#E3102A' : '#3346D8',{roughness:.3}), Math.cos(i*1.3)*.15*((i%4)/4+.3), .21+(i%2)*.04, Math.sin(i*1.3)*.15*((i%4)/4+.3)); }, '#F8E1E1'); break;
     case 'chicken': add(S(.13), M('#C9772F',{roughness:.5}), -.05,.1,0,0,0,0,[1.4,.8,1]); add(C(.03,.03,.22,8), M('#F5EFE0'), .17,.09,0, 0,0,Math.PI/2); add(S(.04,8,6), M('#F5EFE0'), .29,.11,.02); add(S(.04,8,6), M('#F5EFE0'), .29,.07,-.02); break;
     case 'fish': add(RB(.42,.1,.22,.05), M('#F48A5C'), 0,.06,0); for (let i = -2; i <= 2; i++) add(new T.BoxGeometry(.012,.012,.2), M('#FFE0CC'), i*.07,.115,0); add(new T.BoxGeometry(.02,.03,.18), M('#6D4C41'), .22,.06,0); break;
     case 'eggs': [[-.11,.02],[.12,-.03]].forEach(([x,z]) => { add(C(.15,.15,.025,24), M('#FAFAFA',{roughness:.4}), x,.015,z,0,0,0,[1,1,.85]); add(S(.065,14,10), M('#FFB300',{roughness:.3}), x,.04,z,0,0,0,[1,.55,1]); }); break;
@@ -565,7 +565,7 @@ function foodModel(id){
     case 'pasta': for (let i = 0; i < 9; i++) add(new T.TorusGeometry(.07,.018,6,14,Math.PI*1.2), M('#F6D06B',{roughness:.5}), Math.cos(i*.8)*.1, .04+(i%3)*.04, Math.sin(i*.8)*.1, i, i*.5, 0); add(S(.05,8,6), M('#D84315'), 0,.15,0,0,0,0,[1,.4,1]); break;
     case 'potato': [[-.1,0,.2],[.1,.04,-.3],[0,-.11,.6]].forEach(([x,z,r]) => add(S(.1,14,10), M('#D9B26A',{roughness:.8}), x,.08,z,0,r,0,[1.3,.8,1])); add(S(.02,6,4), M('#43A047'), 0,.17,0); break;
     case 'bread': add(RB(.3,.3,.08,.06), M('#D9A15B',{roughness:.8}), 0,.15,0, 0,.3,0); add(RB(.25,.24,.085,.05), M('#F5E1B5',{roughness:.9}), 0,.15,0, 0,.3,0); break;
-    case 'avocado': add(S(.15,18,12), M('#4E7D2E',{roughness:.6}), 0,.08,0,0,0,0,[1,.55,1.4]); add(S(.13,18,12), M('#C5E17A'), 0,.1,0,0,0,0,[.95,.45,1.35]); add(S(.06,12,8), M('#7A4A26',{roughness:.4}), 0,.13,.03); break;
+    case 'avocado': add(S(.15,18,12), M('#2E6B1C',{roughness:.6}), 0,.08,0,0,0,0,[1,.55,1.4]); add(S(.13,18,12), M('#B8E04A'), 0,.1,0,0,0,0,[.95,.45,1.35]); add(S(.06,12,8), M('#7A4A26',{roughness:.4}), 0,.13,.03); break;
     case 'nuts': for (let i = 0; i < 9; i++) add(S(.05,10,8), M(i%2 ? '#B07A44' : '#C89560'), Math.cos(i*1.4)*.12*(i%3?1:.4), .04+(i%2)*.03, Math.sin(i*1.4)*.12*(i%3?1:.4), 0, i, 0, [1.3,.8,1]); break;
     case 'croissant': for (let i = 0; i < 5; i++) { const a = -Math.PI*.6 + i*Math.PI*.3; add(S(.075 - Math.abs(i-2)*.012, 12, 8), M('#D9922E',{roughness:.5}), Math.cos(a)*.16, .07, Math.sin(a)*.16 - .02, 0, -a, 0, [1.4,.85,1]); } break;
     case 'pizza': { const sl = add(new T.CylinderGeometry(.5,.5,.05,3,1,false,0,Math.PI/3), M('#F2C14E'), -.15,.025,-.15); add(new T.CylinderGeometry(.47,.47,.014,3,1,false,0,Math.PI/3), M('#E53935'), -.15,.056,-.15); [[.08,.12],[.14,.07],[.05,.2]].forEach(([x,z]) => add(C(.03,.03,.012,12), M('#B71C1C'), x,.058,z)); add(C(.025,.025,.36,8), M('#C98A3A'), .02,.03,.3, 0,0,Math.PI/2); } break;
@@ -584,7 +584,7 @@ function makeThumbs(){
   if (THUMBS) return THUMBS;
   const T = THREE, size = 128;
   const r = new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
-  r.setPixelRatio(1); r.setSize(size, size); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping;
+  r.setPixelRatio(1); r.setSize(size, size); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.LinearToneMapping; r.toneMappingExposure = .95;
   const sc = new T.Scene();
   sc.add(new T.HemisphereLight('#FFFFFF', '#6B5A4A', .9));
   const d = new T.DirectionalLight('#FFFFFF', .9); d.position.set(2,4,3); sc.add(d);
@@ -659,7 +659,7 @@ function build3D(box){
   const renderer = new T.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, H);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = sky.exp;
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.LinearToneMapping; renderer.toneMappingExposure = sky.exp;
   box.prepend(renderer.domElement);
   const scene = new T.Scene(); scene.background = new T.Color(sky.bg);
   const camera = new T.PerspectiveCamera(34, W/H, .1, 50); camera.position.set(0, 4.7, 4.3);
@@ -673,24 +673,53 @@ function build3D(box){
 
   const M = (c, o={}) => new T.MeshStandardMaterial(Object.assign({color:c, roughness:.7}, o));
   const put = (geo, mat, x=0, y=0, z=0) => { const m = new T.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
-  // стол с текстурой дерева
+  // стол и тарелка — свои для каждого приёма пищи
+  const TBL = [
+    {wood:['#D9B382','#CFA673','#E3C092'], mat:'#F3E7D3', plate:'round', pc:'#FFFFFF', rim:'#F6C35B'},
+    {wood:['#E9ECEF','#DDE2E6','#F4F6F8'], mat:'#CFE9E5', plate:'square', pc:'#FFFFFF', rim:'#27E0C6'},
+    {wood:['#5A3A26','#4E321F','#664330'], mat:'#2E3A55', plate:'round', pc:'#2B2F38', rim:'#9C7BFF'},
+  ][meal];
   const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
-  g.fillStyle = '#9C6B43'; g.fillRect(0,0,512,512);
-  for (let i = 0; i < 9; i++) { g.fillStyle = i%2 ? '#8E6039' : '#A5744B'; g.fillRect(0, i*57, 512, 55); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, i*57+55, 512, 2); }
-  for (let i = 0; i < 70; i++) { g.strokeStyle = 'rgba(60,35,15,.18)'; g.beginPath(); const y = Math.random()*512; g.moveTo(0,y); g.bezierCurveTo(170,y+8,340,y-8,512,y+4); g.stroke(); }
+  for (let i = 0; i < 9; i++) { g.fillStyle = TBL.wood[i%3]; g.fillRect(0, i*57, 512, 57); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, i*57+55, 512, 2); }
+  for (let i = 0; i < 60; i++) { g.strokeStyle = 'rgba(60,35,15,.12)'; g.beginPath(); const y = Math.random()*512; g.moveTo(0,y); g.bezierCurveTo(170,y+8,340,y-8,512,y+4); g.stroke(); }
   const wood = new T.CanvasTexture(c); wood.encoding = T.sRGBEncoding; wood.wrapS = wood.wrapT = T.RepeatWrapping; wood.repeat.set(2,2);
-  put(new T.RoundedBoxGeometry(9, .3, 7, 3, .08), new T.MeshStandardMaterial({map:wood, roughness:.75}), 0, -.15, 0);
-  put(new T.RoundedBoxGeometry(4, .02, 3.1, 3, .01), M(['#E9DCC7','#D9E8E6','#2E3A55'][meal], {roughness:1}), 0, .01, .05);
+  put(new T.RoundedBoxGeometry(9, .3, 7, 3, .08), new T.MeshStandardMaterial({map:wood, roughness:.7}), 0, -.15, 0);
+  put(new T.RoundedBoxGeometry(4.6, .02, 3.1, 3, .01), M(TBL.mat, {roughness:1}), 0, .01, .05);
   // тарелка
-  put(new T.CylinderGeometry(1.15, 1.0, .08, 48), M('#FFFFFF', {roughness:.25}), 0, .06, 0);
-  put(new T.TorusGeometry(1.32, .1, 16, 64), M('#FFFFFF', {roughness:.25}), 0, .14, 0).rotation.x = Math.PI/2;
-  put(new T.CylinderGeometry(1.33, 1.15, .1, 48, 1, true), M('#F4F6F8', {roughness:.25, side:T.DoubleSide}), 0, .12, 0);
-  put(new T.TorusGeometry(1.25, .012, 8, 64), M('#27E0C6', {roughness:.4}), 0, .2, 0).rotation.x = Math.PI/2;
-  // приборы и стакан воды
-  put(new T.RoundedBoxGeometry(.12, .03, 1.7, 2, .015), M('#C9D2DB', {metalness:.7, roughness:.3}), -1.75, .03, .1);
-  put(new T.RoundedBoxGeometry(.1, .03, 1.7, 2, .015), M('#C9D2DB', {metalness:.7, roughness:.3}), 1.75, .03, .1);
-  const glass = put(new T.CylinderGeometry(.28, .24, .75, 32, 1, true), new T.MeshStandardMaterial({color:'#D8F1FF', transparent:true, opacity:.25, roughness:.05, side:T.DoubleSide}), 1.55, .38, -1.1);
-  put(new T.CylinderGeometry(.26, .23, .5, 32), new T.MeshStandardMaterial({color:'#8FD3FF', transparent:true, opacity:.4, roughness:.1}), 1.55, .26, -1.1);
+  const pm = M(TBL.pc, {roughness:.25}), rm = M(TBL.rim, {roughness:.35});
+  if (TBL.plate === 'round') {
+    put(new T.CylinderGeometry(1.15, 1.0, .08, 48), pm, 0, .06, 0);
+    put(new T.TorusGeometry(1.32, .1, 16, 64), pm, 0, .14, 0).rotation.x = Math.PI/2;
+    put(new T.CylinderGeometry(1.33, 1.15, .1, 48, 1, true), M(TBL.pc, {roughness:.25, side:T.DoubleSide}), 0, .12, 0);
+    put(new T.TorusGeometry(1.25, .016, 8, 64), rm, 0, .2, 0).rotation.x = Math.PI/2;
+  } else {
+    put(new T.RoundedBoxGeometry(2.5, .08, 2.5, 3, .03), pm, 0, .06, 0);
+    [[0,1.22,2.6,.14],[0,-1.22,2.6,.14],[1.22,0,.14,2.6],[-1.22,0,.14,2.6]].forEach(([x,z,w,d]) => put(new T.RoundedBoxGeometry(w, .14, d, 3, .05), pm, x, .12, z));
+    [[0,1.15,2.3,.03],[0,-1.15,2.3,.03],[1.15,0,.03,2.3],[-1.15,0,.03,2.3]].forEach(([x,z,w,d]) => put(new T.BoxGeometry(w, .02, d), rm, x, .2, z));
+  }
+  // приборы: слева вилка и ложка, справа нож
+  const steel = M('#D7DEE5', {metalness:.85, roughness:.25});
+  const fork = new T.Group(); fork.position.set(-1.85, .03, .15); scene.add(fork);
+  const pf = (geo, x, y, z) => { const m = new T.Mesh(geo, steel); m.position.set(x,y,z); m.castShadow = true; fork.add(m); };
+  pf(new T.RoundedBoxGeometry(.11, .03, 1.1, 2, .015), 0, 0, .35); pf(new T.BoxGeometry(.2, .03, .22), 0, 0, -.32);
+  [-.075,-.025,.025,.075].forEach(x => pf(new T.BoxGeometry(.03, .03, .32), x, 0, -.58));
+  const spoon = new T.Group(); spoon.position.set(-2.25, .03, .15); scene.add(spoon);
+  const ps = (geo, x, y, z, s) => { const m = new T.Mesh(geo, steel); m.position.set(x,y,z); if (s) m.scale.set(...s); m.castShadow = true; spoon.add(m); };
+  ps(new T.RoundedBoxGeometry(.1, .03, 1.1, 2, .015), 0, 0, .35); ps(new T.SphereGeometry(.16, 20, 12), 0, .02, -.38, [1, .28, 1.45]);
+  // нож: изогнутое лезвие с острым кончиком, деревянная ручка с заклёпками
+  const knife = new T.Group(); knife.position.set(1.9, .035, .45); knife.rotation.y = Math.PI/2; scene.add(knife);
+  const bs = new T.Shape();
+  bs.moveTo(0, 0); bs.lineTo(.72, 0); bs.quadraticCurveTo(1.02, .015, 1.12, .17); bs.lineTo(0, .19); bs.lineTo(0, 0);
+  const blade = new T.Mesh(new T.ExtrudeGeometry(bs, {depth:.012, bevelEnabled:true, bevelThickness:.004, bevelSize:.004, bevelSegments:2}), M('#E3E8ED', {metalness:.9, roughness:.18}));
+  blade.rotation.x = -Math.PI/2; blade.position.set(0, .01, .095); blade.castShadow = true; knife.add(blade);
+  const bolster = new T.Mesh(new T.RoundedBoxGeometry(.06, .05, .2, 2, .015), M('#C9D2DB', {metalness:.85, roughness:.25})); bolster.position.set(-.03, .015, 0); bolster.castShadow = true; knife.add(bolster);
+  const handle = new T.Mesh(new T.RoundedBoxGeometry(.62, .065, .17, 3, .03), M('#5B3A24', {roughness:.45})); handle.position.set(-.37, .018, 0); handle.castShadow = true; knife.add(handle);
+  [-.16, -.36, -.56].forEach(x => { const r = new T.Mesh(new T.CylinderGeometry(.018, .018, .07, 12), M('#D7DEE5', {metalness:.9, roughness:.2})); r.position.set(x, .02, 0); knife.add(r); });
+  // стакан воды: непрозрачный, вода видна сверху
+  put(new T.CylinderGeometry(.3, .25, .78, 32, 1, true), M('#BFE3F2', {roughness:.15, side:T.DoubleSide}), 1.65, .39, -1.35);
+  put(new T.CylinderGeometry(.25, .25, .04, 32), M('#BFE3F2', {roughness:.15}), 1.65, .02, -1.35);
+  put(new T.TorusGeometry(.3, .02, 8, 32), M('#E6F6FC', {roughness:.1}), 1.65, .78, -1.35).rotation.x = Math.PI/2;
+  put(new T.CylinderGeometry(.285, .285, .02, 32), M('#2FA8E8', {roughness:.05, emissive:'#1F7FC0', emissiveIntensity:.25}), 1.65, .66, -1.35);
 
   const foods = []; // {k, obj}
   const tweens = [];
