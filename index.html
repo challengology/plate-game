@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Собери тарелку</title>
+<!-- Версия 2.0: 3D-стол и объёмная еда -->
 <meta name="description" content="Игра от Челленджологии: собери свой обычный завтрак, обед и ужин и узнай, насколько сбалансировано твоё питание за день.">
 <!-- Превью ссылки в Телеграме, ВКонтакте и мессенджерах -->
 <meta property="og:type" content="website">
@@ -355,6 +356,16 @@ body:not(.home) #sky .stars{opacity:.25}
 .mind{font-size:14px;color:#B8CAD5}
 .src{font-size:13px;color:#8FA6B5}
 @media (max-width:460px){.feat div{font-size:15px}}
+/* ===== 3D-версия 2.0 ===== */
+.plate3d{position:relative;width:100%;aspect-ratio:1/.82;max-height:46vh;margin:12px auto 0;border-radius:22px;overflow:hidden;background:#101A33;box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06);touch-action:none}
+.plate3d canvas{display:block;width:100%!important;height:100%!important;cursor:grab}
+.r3-hint{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:92%;padding:7px 13px;border-radius:99px;background:rgba(3,8,12,.75);border:1px solid rgba(39,224,198,.4);font-size:12.5px;font-weight:700;color:#E4EEF3;pointer-events:none;transition:opacity .5s;text-align:center}
+.r3-hint.gone{opacity:0}
+.pop-tip{position:absolute;z-index:5;left:50%;bottom:10px;transform:translateX(-50%);width:88%;background:rgba(3,8,12,.88);border:1px solid rgba(39,224,198,.45);border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.4;text-align:center;color:#E4EEF3;animation:tipIn .3s ease both}
+@keyframes tipIn{from{opacity:0}to{opacity:1}}
+.tray3d .food{padding:6px 2px 8px;gap:2px;font-size:11.5px}
+.tray3d .food img{width:56px;height:56px;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.mrow img.snap{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:14px;margin:8px 0 10px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -396,6 +407,9 @@ body:not(.home) #sky .stars{opacity:.25}
 </div>
 
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
 <script>
 /* ===== НАСТРОЙКИ ===== */
 // Когда появится ссылка на оплату/бота, вставь её в кавычки:
@@ -424,19 +438,19 @@ const GROUPS = {
 };
 const IDEAL_DAY = {veg:45, prot:27, grain:28, fat:0, junk:0}; // в среднем за день
 const FOODS = [
-  {e:"🥗", n:"Салат", g:"veg"}, {e:"🥦", n:"Брокколи", g:"veg", w:"ld"}, {e:"🥕", n:"Морковь", g:"veg"}, {e:"🍅", n:"Помидоры", g:"veg"},
-  {e:"🥒", n:"Огурцы", g:"veg"}, {e:"🫑", n:"Перец", g:"veg"}, {e:"🍎", n:"Яблоко", g:"veg"}, {e:"🍌", n:"Банан", g:"veg"},
-  {e:"🍓", n:"Ягоды", g:"veg", w:"b"},
-  {e:"🍗", n:"Курица", g:"prot", w:"ld"}, {e:"🐟", n:"Рыба", g:"prot", w:"ld"}, {e:"🥚", n:"Яйца", g:"prot"}, {e:"🍳", n:"Омлет", g:"prot", w:"b"},
-  {e:"🥩", n:"Говядина", g:"prot", w:"ld"}, {e:"🫘", n:"Фасоль", g:"prot", w:"ld"}, {e:"🧀", n:"Творог, сыр", g:"prot"},
-  {e:"🥛", n:"Йогурт, кефир", g:"prot", w:"b"}, {e:"🥞", n:"Сырники", g:"prot", w:"b"},
-  {e:"🥣", n:"Овсянка", g:"grain", w:"b"}, {e:"🥪", n:"Бутерброд", g:"grain", w:"b"},
-  {e:"🍚", n:"Рис", g:"grain", w:"ld"}, {e:"🌾", n:"Гречка", g:"grain", w:"ld"}, {e:"🍝", n:"Макароны", g:"grain", w:"ld"}, {e:"🥔", n:"Картофель", g:"grain", w:"ld"},
-  {e:"🍞", n:"Хлеб", g:"grain"}, {e:"🫓", n:"Лаваш", g:"grain", w:"ld"},
-  {e:"🥑", n:"Авокадо", g:"fat"}, {e:"🥜", n:"Орехи", g:"fat"},
-  {e:"🥐", n:"Круассан", a:"круассан", g:"junk", w:"b"}, {e:"🍯", n:"Варенье, мёд", a:"варенье", g:"junk", w:"b"},
-  {e:"🍟", n:"Картошка фри", a:"картошку фри", g:"junk", w:"ld"}, {e:"🌭", n:"Сосиски", a:"сосиски", g:"junk"}, {e:"🍔", n:"Бургер", a:"бургер", g:"junk", w:"ld"},
-  {e:"🍕", n:"Пицца", a:"пиццу", g:"junk", w:"ld"}, {e:"🍰", n:"Десерт", a:"десерт", g:"junk"}, {e:"🥤", n:"Газировка", a:"газировку", g:"junk"},
+  {id:"salad", e:"🥗", n:"Салат", g:"veg"}, {id:"broccoli", e:"🥦", n:"Брокколи", g:"veg", w:"ld"}, {id:"carrot", e:"🥕", n:"Морковь", g:"veg"},
+  {id:"tomato", e:"🍅", n:"Помидоры", g:"veg"}, {id:"cucumber", e:"🥒", n:"Огурцы", g:"veg"}, {id:"apple", e:"🍎", n:"Яблоко", g:"veg"},
+  {id:"banana", e:"🍌", n:"Банан", g:"veg"}, {id:"berries", e:"🍓", n:"Ягоды", g:"veg", w:"b"},
+  {id:"chicken", e:"🍗", n:"Курица", g:"prot", w:"ld"}, {id:"fish", e:"🐟", n:"Рыба", g:"prot", w:"ld"}, {id:"eggs", e:"🍳", n:"Яйца", g:"prot"},
+  {id:"beef", e:"🥩", n:"Говядина", g:"prot", w:"ld"}, {id:"cottage", e:"🧀", n:"Творог", g:"prot"}, {id:"yogurt", e:"🥛", n:"Йогурт", g:"prot", w:"b"},
+  {id:"syrniki", e:"🥞", n:"Сырники", g:"prot", w:"b"},
+  {id:"oatmeal", e:"🥣", n:"Овсянка", g:"grain", w:"b"}, {id:"sandwich", e:"🥪", n:"Бутерброд", g:"grain", w:"b"},
+  {id:"rice", e:"🍚", n:"Рис", g:"grain", w:"ld"}, {id:"buckwheat", e:"🌾", n:"Гречка", g:"grain", w:"ld"}, {id:"pasta", e:"🍝", n:"Макароны", g:"grain", w:"ld"},
+  {id:"potato", e:"🥔", n:"Картофель", g:"grain", w:"ld"}, {id:"bread", e:"🍞", n:"Хлеб", g:"grain"},
+  {id:"avocado", e:"🥑", n:"Авокадо", g:"fat"}, {id:"nuts", e:"🥜", n:"Орехи", g:"fat"},
+  {id:"croissant", e:"🥐", n:"Круассан", a:"круассан", g:"junk", w:"b"}, {id:"pizza", e:"🍕", n:"Пицца", a:"пиццу", g:"junk", w:"ld"},
+  {id:"burger", e:"🍔", n:"Бургер", a:"бургер", g:"junk", w:"ld"}, {id:"fries", e:"🍟", n:"Картошка фри", a:"картошку фри", g:"junk", w:"ld"},
+  {id:"sausage", e:"🌭", n:"Сосиски", a:"сосиски", g:"junk"}, {id:"dessert", e:"🍩", n:"Десерт", a:"десерт", g:"junk"}, {id:"soda", e:"🥤", n:"Газировка", a:"газировку", g:"junk"},
 ];
 const TABS = [["all","Всё"],["veg","🥦 Овощи и фрукты"],["prot","🍗 Белок"],["grain","🍚 Крупы"],["fat","🥑 Жиры"],["junk","🍟 Вкусняшки"]];
 const MEAL_IN = {b:"на завтрак", l:"на обед", d:"на ужин"};
@@ -476,7 +490,7 @@ const shown = (f, m) => !f.w || (f.w === 'b' ? m === 0 : m > 0);
 /* ===== СТАРТ ===== */
 function start(){
   document.body.classList.add('home');
-  meal = 0; plates = [[],[],[]]; done = [false,false,false]; tab = 'all';
+  meal = 0; plates = [[],[],[]]; done = [false,false,false]; tab = 'all'; SNAP = [null,null,null]; stop3D();
   app.innerHTML = `
   <div class="brand">${logoAnim}<b class="rise" style="animation-delay:.5s">Челленджология</b><span class="rise" style="animation-delay:.6s">Ежедневные полезные привычки</span></div>
   <div class="eyebrow rise" style="animation-delay:.8s">ИГРА</div>
@@ -506,9 +520,247 @@ function start(){
   scrollTo(0,0);
 }
 
-/* ===== УРОВЕНЬ ===== */
+/* ===== 3D-ВЕРСИЯ (2.0): стол, тарелка и объёмная еда =====
+   Еда собрана из простых 3D-форм библиотекой three.js. Если 3D не поддерживается — запускается прежняя 2D-версия. */
+const has3D = (() => { try { const c = document.createElement('canvas'); return !!(window.THREE && THREE.OrbitControls && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch(e) { return false; } })();
+function game(){ return has3D ? game3D() : game2D(); }
+
+const SPOTS3 = [[0,0],[0,-.78],[.74,-.24],[.46,.64],[-.46,.64],[-.74,-.24]];
+const MEAL_SKY = [
+  {bg:'#2B3A5C', hemi:['#FFE2B8','#5A4030',.5], sun:['#FFD49A',.8,[4,7,3]], exp:.82},   // утро
+  {bg:'#24466B', hemi:['#E8F1FF','#4A3A2E',.55], sun:['#FFFFFF',.85,[2,8,4]], exp:.85},   // день
+  {bg:'#101A33', hemi:['#7C8FD6','#2A1F18',.45], sun:['#FFB46B',.75,[-4,5,3]], exp:.9},   // вечер
+];
+let P3 = null, THUMBS = null, SNAP = [null,null,null];
+
+/* ---------- модели еды ---------- */
+function foodModel(id){
+  const T = THREE, g = new T.Group();
+  const M = (c, o={}) => new T.MeshStandardMaterial(Object.assign({color:c, roughness:.6, metalness:0}, o));
+  const add = (geo, mat, x=0, y=0, z=0, rx=0, ry=0, rz=0, s) => { const m = new T.Mesh(geo, mat); m.position.set(x,y,z); m.rotation.set(rx,ry,rz); if (s) m.scale.set(...s); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  const S = (r, w=20, h=14) => new T.SphereGeometry(r, w, h);
+  const C = (rt, rb, h, s=24) => new T.CylinderGeometry(rt, rb, h, s);
+  const RB = (w,h,d,r=.04) => new T.RoundedBoxGeometry(w,h,d,3,r);
+  const bowl = (col, fill, fillCol, lumpy) => { add(C(.3,.2,.18), M(col, {roughness:.35}), 0,.09,0); add(C(.27,.27,.02), M(fillCol), 0,.17,0); if (lumpy) for (let i = 0; i < 9; i++) add(S(.07,10,8), M(fillCol), Math.cos(i*.7)*.15*(i%3?1:.3), .19, Math.sin(i*.7)*.15*(i%3?1:.3)); if (fill) fill(); };
+  switch(id){
+    case 'salad': bowl('#F4F4F4', () => { [['#5DBB63',0,0],['#3E9B5A',.12,.08],['#7BD389',-.12,.05],['#5DBB63',.03,-.13]].forEach(([c,x,z]) => add(S(.11,10,8), M(c), x,.22,z,0,0,0,[1,.55,1])); add(S(.05), M('#E4402B'), .1,.26,-.06); add(S(.05), M('#E4402B'), -.08,.26,.1); }, '#5DBB63'); break;
+    case 'broccoli': for (let i = 0; i < 3; i++) { const a = i*2.1; add(C(.035,.05,.22,10), M('#8BC34A'), Math.cos(a)*.07,.11,Math.sin(a)*.07, Math.cos(a)*.3,0,Math.sin(a)*.3); [[0,0],[.06,.04],[-.05,.05],[.02,-.06]].forEach(([dx,dz]) => add(S(.075,10,8), M('#2E8B3A',{roughness:.9}), Math.cos(a)*.12+dx,.27,Math.sin(a)*.12+dz)); } break;
+    case 'carrot': [[-.1,0,.3],[.08,.05,-.4],[0,-.1,.1]].forEach(([x,z,r]) => { add(new T.ConeGeometry(.055,.42,14), M('#F08A24'), x,.06,z, Math.PI/2,0,r); add(C(.01,.01,.08,6), M('#4CAF50'), x+Math.cos(r)*.23,.06,z-Math.sin(r)*.23, Math.PI/2,0,r); }); break;
+    case 'tomato': [[-.1,0],[.1,.06],[0,-.12]].forEach(([x,z]) => { add(S(.12), M('#E53935',{roughness:.3}), x,.12,z,0,0,0,[1,.85,1]); add(new T.ConeGeometry(.04,.03,5), M('#2E7D32'), x,.22,z); }); break;
+    case 'cucumber': for (let i = 0; i < 5; i++) { add(C(.09,.09,.03,20), M('#2E7D32'), -.2+i*.1,.02+i*.012,0, 0,0,.25); add(C(.075,.075,.032,20), M('#C8E6A0'), -.2+i*.1,.022+i*.012,0, 0,0,.25); } break;
+    case 'apple': add(S(.17), M('#D32F2F',{roughness:.35}), 0,.17,0,0,0,0,[1,.92,1]); add(C(.012,.012,.08,6), M('#5D4037'), 0,.34,0); add(S(.05,8,6), M('#43A047'), .05,.34,0,0,0,.6,[1,.3,.6]); break;
+    case 'banana': { const b = add(new T.TorusGeometry(.22,.055,10,24,Math.PI*.75), M('#FDD835'), 0,.06,.1, Math.PI/2,0,Math.PI*.12); add(C(.02,.02,.05,6), M('#5D4037'), .2,.06,.02, 0,0,Math.PI/2); } break;
+    case 'berries': bowl('#F4F4F4', () => { for (let i = 0; i < 12; i++) add(S(.045,8,6), M(i%3 ? '#C62828' : '#3949AB',{roughness:.3}), Math.cos(i*1.3)*.15*((i%4)/4+.3), .21+(i%2)*.04, Math.sin(i*1.3)*.15*((i%4)/4+.3)); }, '#F8E1E1'); break;
+    case 'chicken': add(S(.13), M('#C9772F',{roughness:.5}), -.05,.1,0,0,0,0,[1.4,.8,1]); add(C(.03,.03,.22,8), M('#F5EFE0'), .17,.09,0, 0,0,Math.PI/2); add(S(.04,8,6), M('#F5EFE0'), .29,.11,.02); add(S(.04,8,6), M('#F5EFE0'), .29,.07,-.02); break;
+    case 'fish': add(RB(.42,.1,.22,.05), M('#F48A5C'), 0,.06,0); for (let i = -2; i <= 2; i++) add(new T.BoxGeometry(.012,.012,.2), M('#FFE0CC'), i*.07,.115,0); add(new T.BoxGeometry(.02,.03,.18), M('#6D4C41'), .22,.06,0); break;
+    case 'eggs': [[-.11,.02],[.12,-.03]].forEach(([x,z]) => { add(C(.15,.15,.025,24), M('#FAFAFA',{roughness:.4}), x,.015,z,0,0,0,[1,1,.85]); add(S(.065,14,10), M('#FFB300',{roughness:.3}), x,.04,z,0,0,0,[1,.55,1]); }); break;
+    case 'beef': add(RB(.36,.1,.26,.04), M('#7B3F28',{roughness:.7}), 0,.06,0); for (let i = -1; i <= 1; i++) add(new T.BoxGeometry(.3,.012,.02), M('#3E1F14'), 0,.115,i*.08,0,.4,0); break;
+    case 'cottage': bowl('#E3F2FD', null, '#FFFDF6', true); break;
+    case 'yogurt': add(C(.13,.11,.24), M('#FFFFFF',{roughness:.35}), 0,.12,0); add(C(.13,.13,.02), M('#F48FB1'), 0,.245,0); add(S(.03,8,6), M('#D81B60'), .03,.27,.02); break;
+    case 'syrniki': for (let i = 0; i < 3; i++) add(C(.13,.13,.06,20), M('#E0A458',{roughness:.55}), (i-1)*.03,.035+i*.06,(i-1)*.02); add(S(.04,8,6), M('#E53935'), 0,.24,0); break;
+    case 'oatmeal': bowl('#FFE0B2', () => { add(S(.03,8,6), M('#5E35B1'), .06,.2,.03); add(S(.03,8,6), M('#5E35B1'), -.05,.2,-.04); add(S(.025,8,6), M('#C62828'), 0,.2,.08); }, '#E8D3A8', true); break;
+    case 'sandwich': add(RB(.3,.05,.3,.02), M('#E8B66B'), 0,.03,0); add(RB(.31,.03,.31,.02), M('#F9C74F'), 0,.07,0); add(RB(.3,.025,.3,.02), M('#F28B82'), 0,.095,0); add(RB(.3,.05,.3,.02), M('#E8B66B'), 0,.13,0); break;
+    case 'rice': add(new T.SphereGeometry(.2,20,12,0,Math.PI*2,0,Math.PI/2), M('#FAFAFA',{roughness:.95}), 0,0,0,0,0,0,[1,.75,1]); for (let i = 0; i < 10; i++) add(S(.016,6,4), M('#FFFFFF'), Math.cos(i)*.12, .1+Math.sin(i*3)*.03, Math.sin(i)*.12); break;
+    case 'buckwheat': add(new T.SphereGeometry(.2,20,12,0,Math.PI*2,0,Math.PI/2), M('#8D5A33',{roughness:.95}), 0,0,0,0,0,0,[1,.7,1]); for (let i = 0; i < 14; i++) add(S(.02,6,4), M('#6D4026'), Math.cos(i*1.7)*.13, .07+Math.sin(i*2.3)*.03, Math.sin(i*1.7)*.13); break;
+    case 'pasta': for (let i = 0; i < 9; i++) add(new T.TorusGeometry(.07,.018,6,14,Math.PI*1.2), M('#F6D06B',{roughness:.5}), Math.cos(i*.8)*.1, .04+(i%3)*.04, Math.sin(i*.8)*.1, i, i*.5, 0); add(S(.05,8,6), M('#D84315'), 0,.15,0,0,0,0,[1,.4,1]); break;
+    case 'potato': [[-.1,0,.2],[.1,.04,-.3],[0,-.11,.6]].forEach(([x,z,r]) => add(S(.1,14,10), M('#D9B26A',{roughness:.8}), x,.08,z,0,r,0,[1.3,.8,1])); add(S(.02,6,4), M('#43A047'), 0,.17,0); break;
+    case 'bread': add(RB(.3,.3,.08,.06), M('#D9A15B',{roughness:.8}), 0,.15,0, 0,.3,0); add(RB(.25,.24,.085,.05), M('#F5E1B5',{roughness:.9}), 0,.15,0, 0,.3,0); break;
+    case 'avocado': add(S(.15,18,12), M('#4E7D2E',{roughness:.6}), 0,.08,0,0,0,0,[1,.55,1.4]); add(S(.13,18,12), M('#C5E17A'), 0,.1,0,0,0,0,[.95,.45,1.35]); add(S(.06,12,8), M('#7A4A26',{roughness:.4}), 0,.13,.03); break;
+    case 'nuts': for (let i = 0; i < 9; i++) add(S(.05,10,8), M(i%2 ? '#B07A44' : '#C89560'), Math.cos(i*1.4)*.12*(i%3?1:.4), .04+(i%2)*.03, Math.sin(i*1.4)*.12*(i%3?1:.4), 0, i, 0, [1.3,.8,1]); break;
+    case 'croissant': for (let i = 0; i < 5; i++) { const a = -Math.PI*.6 + i*Math.PI*.3; add(S(.075 - Math.abs(i-2)*.012, 12, 8), M('#D9922E',{roughness:.5}), Math.cos(a)*.16, .07, Math.sin(a)*.16 - .02, 0, -a, 0, [1.4,.85,1]); } break;
+    case 'pizza': { const sl = add(new T.CylinderGeometry(.5,.5,.05,3,1,false,0,Math.PI/3), M('#F2C14E'), -.15,.025,-.15); add(new T.CylinderGeometry(.47,.47,.014,3,1,false,0,Math.PI/3), M('#E53935'), -.15,.056,-.15); [[.08,.12],[.14,.07],[.05,.2]].forEach(([x,z]) => add(C(.03,.03,.012,12), M('#B71C1C'), x,.058,z)); add(C(.025,.025,.36,8), M('#C98A3A'), .02,.03,.3, 0,0,Math.PI/2); } break;
+    case 'burger': add(new T.SphereGeometry(.17,18,10,0,Math.PI*2,0,Math.PI/2), M('#D58A3A',{roughness:.5}), 0,.2,0,0,0,0,[1,.7,1]); add(C(.17,.17,.05,20), M('#5D3420'), 0,.13,0); add(C(.18,.18,.012,20), M('#FBC02D'), 0,.165,0); add(C(.18,.18,.015,20), M('#66BB6A'), 0,.1,0); add(C(.16,.16,.06,20), M('#D58A3A'), 0,.05,0); break;
+    case 'fries': add(RB(.24,.2,.14,.02), M('#D32F2F'), 0,.1,0); for (let i = 0; i < 9; i++) add(new T.BoxGeometry(.025,.2,.025), M('#FFCA28'), -.09+(i%5)*.045, .26, (i<5?-.03:.03), (i%3-1)*.15, 0, (i%2-.5)*.2); break;
+    case 'sausage': [[-.05],[.07]].forEach(([z]) => add(new T.CylinderGeometry(.045,.045,.34,14), M('#C86B4A',{roughness:.4}), 0,.045,z, 0,0,Math.PI/2)); [[-.17,-.05],[.17,-.05],[-.17,.07],[.17,.07]].forEach(([x,z]) => add(S(.045,10,8), M('#C86B4A'), x,.045,z)); break;
+    case 'dessert': add(new T.TorusGeometry(.12,.06,14,24), M('#D7A86E',{roughness:.5}), 0,.06,0, Math.PI/2,0,0); add(new T.TorusGeometry(.12,.062,14,24,Math.PI*2), M('#F06292',{roughness:.3}), 0,.08,0, Math.PI/2,0,0, [1,1,.55]); for (let i = 0; i < 8; i++) add(new T.BoxGeometry(.03,.008,.008), M(['#FFF176','#4FC3F7','#FFFFFF'][i%3]), Math.cos(i)*.12,.12,Math.sin(i)*.12, 0,i,0); break;
+    case 'soda': add(C(.09,.09,.3), M('#D32F2F',{metalness:.5,roughness:.25}), 0,.15,0); add(C(.085,.09,.02), M('#CFD8DC',{metalness:.8,roughness:.2}), 0,.305,0); add(C(.092,.092,.06), M('#FFFFFF'), 0,.17,0); break;
+    default: add(S(.12), M('#999999'), 0,.12,0);
+  }
+  return g;
+}
+
+/* ---------- мини-картинки продуктов для лотка (рендерим 3D-модели в картинки) ---------- */
+function makeThumbs(){
+  if (THUMBS) return THUMBS;
+  const T = THREE, size = 128;
+  const r = new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+  r.setPixelRatio(1); r.setSize(size, size); r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping;
+  const sc = new T.Scene();
+  sc.add(new T.HemisphereLight('#FFFFFF', '#6B5A4A', .9));
+  const d = new T.DirectionalLight('#FFFFFF', .9); d.position.set(2,4,3); sc.add(d);
+  const cam = new T.PerspectiveCamera(30, 1, .1, 20); cam.position.set(0, .95, 1.05); cam.lookAt(0, .1, 0);
+  const out = {};
+  FOODS.forEach(f => { try { const m = foodModel(f.id); sc.add(m); r.render(sc, cam); out[f.id] = r.domElement.toDataURL('image/png'); sc.remove(m); } catch(e) { out[f.id] = ''; } });
+  THUMBS = out;
+  r.dispose(); r.forceContextLoss && r.forceContextLoss();
+  return THUMBS;
+}
+
+/* ---------- уровень в 3D ---------- */
+function game3D(){
+  document.body.classList.remove('home');
+  const Mx = MEALS[meal];
+  tab = 'all';
+  const anyDone = done.some(Boolean);
+  makeThumbs();
+  app.innerHTML = `
+  <div class="mini"><div class="t"><b>ЧЕЛЛЕНДЖОЛОГИЯ</b> · собери тарелку</div>${logoSm}</div>
+  <div class="lvl-bar">${MEALS.map((m,n) => `<div class="${n<meal?'ok':n===meal?'now':''}"><span class="e">${n<meal ? (done[n]?'✅':'⏭️') : m.ic}</span>${m.name}</div>`).join('')}</div>
+  <div class="stage enter" id="stage">
+  <div class="game-top"><span>Тарелка ${meal+1} из 3 · <span id="cnt">0 / ${MAX}</span></span><span>🔄 крути стол</span></div>
+  <p class="task"><span class="e">${Mx.ic}</span> ${Mx.task}</p>
+  <p class="task-sub">${Mx.sub}</p>
+  <div class="plate3d" id="plate3d"><div class="r3-hint" id="r3hint">👆 Нажимай на продукты ниже — они упадут на тарелку</div><div id="tip"></div></div>
+  <div class="fill"><span>Тарелка</span><div class="ft"><i id="fillbar"></i></div><span id="fillpct">0%</span></div>
+  <div class="tray-tabs" id="tabs">${TABS.map(([k,n]) => `<button class="tab${k===tab?' on':''}" data-k="${k}">${n}</button>`).join('')}</div>
+  <div class="tray tray3d" id="tray"></div>
+  <div class="plate-actions">
+    <button class="ghost" id="clear"><span class="e">🧽</span> Очистить</button>
+    <button class="cta" id="done" disabled style="margin-top:0;font-size:16px;letter-spacing:.08em">ГОТОВО ✓</button>
+  </div>
+  <p class="ghint" id="hint">Положи хотя бы 2 порции, чтобы перейти дальше</p>
+  ${meal < 2 || anyDone ? `<button class="skip" id="skip">${meal < 2 ? `Не ем ${MEAL_IN[Mx.k]} — пропустить` : 'Пропустить ужин и показать результат'}</button>` : ''}
+  </div>`;
+  document.getElementById('tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.k; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t===b)); renderTray3D(); };
+  document.getElementById('clear').onclick = () => { plates[meal] = []; P3 && P3.clearFood(); ui3D(); };
+  document.getElementById('done').onclick = () => { if (plate().length >= 2) { SNAP[meal] = P3 ? P3.snap() : null; stop3D(); mealDone(); } };
+  const sk = document.getElementById('skip'); if (sk) sk.onclick = () => { plates[meal] = []; done[meal] = false; SNAP[meal] = null; stop3D(); next(); };
+  build3D(document.getElementById('plate3d'));
+  renderTray3D(); ui3D();
+  scrollTo(0,0);
+}
+
+function renderTray3D(){
+  const tray = document.getElementById('tray');
+  tray.innerHTML = FOODS.map((f,k) => (shown(f, meal) && (tab==='all' || f.g===tab)) ? `<button class="food" data-k="${k}" aria-label="Положить: ${f.n}"><img src="${THUMBS[f.id]}" alt="" width="64" height="64">${f.n}</button>` : '').join('');
+  tray.querySelectorAll('.food').forEach(b => b.onclick = () => addFood3D(+b.dataset.k));
+}
+
+function ui3D(){
+  const pl = plate(), pct = Math.round(pl.length / MAX * 100);
+  document.getElementById('fillbar').style.width = pct + '%';
+  document.getElementById('fillpct').textContent = pct + '%';
+  document.getElementById('cnt').textContent = `${pl.length} / ${MAX}`;
+  document.getElementById('done').disabled = pl.length < 2;
+  document.getElementById('hint').textContent = pl.length < 2 ? 'Положи хотя бы 2 порции, чтобы перейти дальше'
+    : pl.length < MAX ? 'Можно добавить ещё или нажать «Готово». Нажми на еду на тарелке, чтобы убрать' : 'Тарелка полная! Жми «Готово»';
+}
+
+function addFood3D(k){
+  if (plate().length >= MAX) { toast('Тарелка полная 🍽️ Убери что-нибудь или жми «Готово»'); return; }
+  plate().push(k);
+  document.getElementById('r3hint')?.classList.add('gone');
+  P3 && P3.drop(k, plate().length - 1);
+  ui3D();
+}
+
+function build3D(box){
+  const T = THREE, W = box.clientWidth, H = box.clientHeight, sky = MEAL_SKY[meal];
+  const renderer = new T.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = sky.exp;
+  box.prepend(renderer.domElement);
+  const scene = new T.Scene(); scene.background = new T.Color(sky.bg);
+  const camera = new T.PerspectiveCamera(34, W/H, .1, 50); camera.position.set(0, 4.7, 4.3);
+  const controls = new T.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, .1, 0); controls.enableDamping = true; controls.dampingFactor = .08; controls.enablePan = false;
+  controls.minDistance = 4.2; controls.maxDistance = 8; controls.minPolarAngle = .25; controls.maxPolarAngle = 1.15; controls.rotateSpeed = .7; controls.update();
+  scene.add(new T.HemisphereLight(sky.hemi[0], sky.hemi[1], sky.hemi[2]));
+  const sun = new T.DirectionalLight(sky.sun[0], sky.sun[1]); sun.position.set(...sky.sun[2]); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera, {left:-3, right:3, top:3, bottom:-3}); sun.shadow.bias = -.0006; sun.shadow.radius = 4; scene.add(sun);
+  if (meal === 2) { const lamp = new T.PointLight('#FFB866', .8, 8, 2); lamp.position.set(1.5, 2.5, -1); scene.add(lamp); }
+
+  const M = (c, o={}) => new T.MeshStandardMaterial(Object.assign({color:c, roughness:.7}, o));
+  const put = (geo, mat, x=0, y=0, z=0) => { const m = new T.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
+  // стол с текстурой дерева
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#9C6B43'; g.fillRect(0,0,512,512);
+  for (let i = 0; i < 9; i++) { g.fillStyle = i%2 ? '#8E6039' : '#A5744B'; g.fillRect(0, i*57, 512, 55); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, i*57+55, 512, 2); }
+  for (let i = 0; i < 70; i++) { g.strokeStyle = 'rgba(60,35,15,.18)'; g.beginPath(); const y = Math.random()*512; g.moveTo(0,y); g.bezierCurveTo(170,y+8,340,y-8,512,y+4); g.stroke(); }
+  const wood = new T.CanvasTexture(c); wood.encoding = T.sRGBEncoding; wood.wrapS = wood.wrapT = T.RepeatWrapping; wood.repeat.set(2,2);
+  put(new T.RoundedBoxGeometry(9, .3, 7, 3, .08), new T.MeshStandardMaterial({map:wood, roughness:.75}), 0, -.15, 0);
+  put(new T.RoundedBoxGeometry(4, .02, 3.1, 3, .01), M(['#E9DCC7','#D9E8E6','#2E3A55'][meal], {roughness:1}), 0, .01, .05);
+  // тарелка
+  put(new T.CylinderGeometry(1.15, 1.0, .08, 48), M('#FFFFFF', {roughness:.25}), 0, .06, 0);
+  put(new T.TorusGeometry(1.32, .1, 16, 64), M('#FFFFFF', {roughness:.25}), 0, .14, 0).rotation.x = Math.PI/2;
+  put(new T.CylinderGeometry(1.33, 1.15, .1, 48, 1, true), M('#F4F6F8', {roughness:.25, side:T.DoubleSide}), 0, .12, 0);
+  put(new T.TorusGeometry(1.25, .012, 8, 64), M('#27E0C6', {roughness:.4}), 0, .2, 0).rotation.x = Math.PI/2;
+  // приборы и стакан воды
+  put(new T.RoundedBoxGeometry(.12, .03, 1.7, 2, .015), M('#C9D2DB', {metalness:.7, roughness:.3}), -1.75, .03, .1);
+  put(new T.RoundedBoxGeometry(.1, .03, 1.7, 2, .015), M('#C9D2DB', {metalness:.7, roughness:.3}), 1.75, .03, .1);
+  const glass = put(new T.CylinderGeometry(.28, .24, .75, 32, 1, true), new T.MeshStandardMaterial({color:'#D8F1FF', transparent:true, opacity:.25, roughness:.05, side:T.DoubleSide}), 1.55, .38, -1.1);
+  put(new T.CylinderGeometry(.26, .23, .5, 32), new T.MeshStandardMaterial({color:'#8FD3FF', transparent:true, opacity:.4, roughness:.1}), 1.55, .26, -1.1);
+
+  const foods = []; // {k, obj}
+  const tweens = [];
+  const tw = (dur, set, done) => tweens.push({dur, set, done, t0: performance.now()});
+  const spot = i => { const s = SPOTS3[i] || [0,0]; return {x:s[0], z:s[1]}; };
+  const placeAll = () => foods.forEach((f,i) => { const s = spot(i), a = f.obj.position.clone(); tw(350, e => f.obj.position.set(a.x + (s.x - a.x)*e, a.y, a.z + (s.z - a.z)*e)); });
+
+  P3 = {renderer, scene, camera, controls, running:true, box,
+    drop(k, i){
+      const obj = foodModel(FOODS[k].id); const s = spot(i);
+      obj.position.set(s.x, 2.4, s.z); obj.rotation.y = Math.random()*Math.PI*2; obj.userData.k = k; obj.userData.s = 1.5;
+      obj.traverse(o => { if (o.isMesh) o.userData.food = obj; });
+      scene.add(obj); foods.push({k, obj});
+      tw(RM ? 1 : 650, e => { // падение с отскоком
+        const b = e < .7 ? (e/.7)**2 : 1 - Math.sin((e-.7)/.3*Math.PI)*.12;
+        obj.position.y = .16 + (2.4 - .16)*(1 - Math.min(1, b));
+        const sq = e > .68 && e < .82 ? 1 - Math.sin((e-.68)/.14*Math.PI)*.18 : 1; obj.scale.set(1.5/Math.sqrt(sq), 1.5*sq, 1.5/Math.sqrt(sq));
+      });
+    },
+    remove(obj){
+      const idx = foods.findIndex(f => f.obj === obj); if (idx < 0) return;
+      foods.splice(idx, 1); plate().splice(idx, 1);
+      tw(RM ? 1 : 300, e => { obj.scale.setScalar(Math.max(.001, 1.5*(1 - e))); obj.position.y = .16 + e*.5; }, () => scene.remove(obj));
+      placeAll(); ui3D();
+    },
+    clearFood(){ foods.splice(0).forEach(f => scene.remove(f.obj)); },
+    snap(){ const p = camera.position.clone(), q = controls.target.clone(); camera.position.set(0, 4.6, 2.6); camera.lookAt(0,.1,0); renderer.render(scene, camera); const url = renderer.domElement.toDataURL('image/jpeg', .85); camera.position.copy(p); controls.target.copy(q); return url; },
+  };
+  // уже собранные продукты (если вернулись к уровню)
+  plate().forEach((k,i) => { const obj = foodModel(FOODS[k].id); const s = spot(i); obj.position.set(s.x, .16, s.z); obj.scale.setScalar(1.5); obj.userData.k = k; obj.traverse(o => { if (o.isMesh) o.userData.food = obj; }); scene.add(obj); foods.push({k, obj}); });
+
+  // нажатие на еду на тарелке — убрать
+  const ray = new T.Raycaster(), v2 = new T.Vector2(); let down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY}; });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) { down = null; return; }
+    down = null;
+    const r = renderer.domElement.getBoundingClientRect();
+    v2.set(((e.clientX - r.left)/r.width)*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1);
+    ray.setFromCamera(v2, camera);
+    const meshes = []; foods.forEach(f => f.obj.traverse(o => o.isMesh && meshes.push(o)));
+    const hit = ray.intersectObjects(meshes, false)[0];
+    if (hit) { const obj = hit.object.userData.food; showTip(`❌ ${FOODS[obj.userData.k].n} — убрали с тарелки`); P3.remove(obj); }
+  });
+  const onResize = () => { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix(); };
+  window.addEventListener('resize', onResize); P3.onResize = onResize;
+
+  const loop = now => {
+    if (!P3 || !P3.running) return;
+    requestAnimationFrame(loop);
+    for (let i = tweens.length - 1; i >= 0; i--) { const a = tweens[i], k = Math.min(1, (now - a.t0)/a.dur), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2; a.set(a.dur > 600 ? k : e); if (k >= 1) { tweens.splice(i, 1); a.done && a.done(); } }
+    controls.update(); renderer.render(scene, camera);
+  };
+  requestAnimationFrame(loop);
+}
+
+let tipT;
+function showTip(m){ const t = document.getElementById('tip'); if (!t) return; t.innerHTML = `<div class="pop-tip">${m}</div>`; clearTimeout(tipT); tipT = setTimeout(() => { t.innerHTML = ''; }, 1600); }
+
+function stop3D(){
+  if (!P3) return;
+  P3.running = false; window.removeEventListener('resize', P3.onResize);
+  try { P3.renderer.dispose(); P3.renderer.forceContextLoss && P3.renderer.forceContextLoss(); } catch(e) {}
+  P3 = null;
+}
+
+
+/* ===== УРОВЕНЬ (2D, запасной вариант) ===== */
 let dirIn = true;
-function game(){
+function game2D(){
   document.body.classList.remove('home');
   const M = MEALS[meal];
   tab = 'all';
@@ -612,7 +864,7 @@ function oneChange(items, m){
   if (sh.veg < I.veg/100 - .1) return `${cap(where)} добавь ещё ${needVeg} порци${needVeg === 1 ? 'ю' : 'и'} ${m === 0 ? 'фруктов или ягод' : 'овощей'}. Это самый простой способ сделать еду сытнее и полезнее.`;
   if (sh.grain > I.grain/100 + .1) return `${cap(where)} убери одну порцию гарнира, а на её место положи ${m === 0 ? 'фрукты или белок' : 'овощи'}.`;
   if (sh.prot > I.prot/100 + .15) return `${cap(where)} сократи белок на одну порцию и добавь вместо неё ${m === 0 ? 'фрукты или кашу' : 'овощи или крупу'}.`;
-  if (sh.prot < I.prot/100 - .1) return `${cap(where)} добавь порцию белка: ${m === 0 ? 'яйца, творог или йогурт' : 'рыбу, курицу, яйца или фасоль'}. С ним сытость держится дольше.`;
+  if (sh.prot < I.prot/100 - .1) return `${cap(where)} добавь порцию белка: ${m === 0 ? 'яйца, творог или йогурт' : 'рыбу, курицу, яйца или творог'}. С ним сытость держится дольше.`;
   return `Попробуй собрать такой же день завтра ещё раз, и послезавтра тоже. Привычка — это повторение.`;
 }
 
@@ -673,7 +925,7 @@ function result(){
     <div class="meals">${MEALS.map((m,n) => {
       if (!done[n]) return `<div class="mrow skipped rise" style="animation-delay:${1.05+n*.15}s"><div class="mh"><span><span class="e">${m.ic}</span> ${m.name}</span><span>пропущен</span></div></div>`;
       const s = mealScore(plates[n], n), tag = ms.length > 1 && !sameAll && s === best.s ? '<em class="good">🏆 лучший</em>' : ms.length > 1 && !sameAll && s === worst.s ? '<em class="bad">⚠️ здесь проседаешь</em>' : '';
-      return `<div class="mrow rise${tag.includes("bad") ? " warn" : ""}" style="animation-delay:${1.05+n*.15}s"><div class="mh"><span><span class="e">${m.ic}</span> ${m.name} ${tag}</span><b>${s}</b></div><div class="mp">${plates[n].map(k=>FOODS[k].e).join('')}</div><div class="bt"><i data-w="${s}"></i></div></div>`;
+      return `<div class="mrow rise${tag.includes("bad") ? " warn" : ""}" style="animation-delay:${1.05+n*.15}s"><div class="mh"><span><span class="e">${m.ic}</span> ${m.name} ${tag}</span><b>${s}</b></div>${SNAP[n] ? `<img class="snap" src="${SNAP[n]}" alt="Твоя тарелка: ${m.name.toLowerCase()}">` : `<div class="mp">${plates[n].map(k=>FOODS[k].e).join('')}</div>`}<div class="bt"><i data-w="${s}"></i></div></div>`;
     }).join('')}</div>
   </div>
 
